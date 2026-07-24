@@ -58,8 +58,6 @@ namespace STOLON
         protected override void DrawContents(DrawingContext drawingContext)
         {
             _board.Draw(drawingContext);
-
-            drawingContext.DrawPoint(Vector2.Zero, Color.Red, 10);
         }
     }
 }

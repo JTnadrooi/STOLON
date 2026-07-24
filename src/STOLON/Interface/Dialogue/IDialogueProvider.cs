@@ -9,6 +9,7 @@
         /// The symbolnotation of this <see cref="Entity"/>, example: DL for Deadline.
         /// </summary>
         public string SymbolNotation { get; }
+
         /// <summary>
         /// The name of this <see cref="Entity"/>, example: Deadline.
         /// </summary>

@@ -131,9 +131,6 @@ namespace STOLON
             return true;
         }
 
-        public BoardPreview GetPreview(Font2D font)
-            => new BoardPreview(this, font);
-
         public void RegisterMove(IMove move, Entity performer)
         {
             _moveStack.Push((move, performer));

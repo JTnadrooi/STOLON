@@ -1,8 +1,6 @@
 ﻿using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 
-
-
 namespace STOLON
 {
     public enum AudioDomain

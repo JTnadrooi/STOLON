@@ -1,56 +1,5 @@
-﻿using MonoGame.Extended;
-using System.Collections.Immutable;
-using System.Diagnostics.CodeAnalysis;
-
-namespace STOLON
+﻿namespace STOLON
 {
-    public sealed class ColumnDisableMove : IMove
-    {
-        public readonly int ColumnIndex;
-
-        public ColumnDisableMove(int columnIndex)
-        {
-            ColumnIndex = columnIndex;
-        }
-
-        public void Apply(BoardState state, Entity performer)
-        {
-            for (int i = 0; i < state.Dimensions.Y; i++)
-            {
-                state.AddAttributes(new Point(ColumnIndex, i), TileAttributes.Disabled1);
-            }
-
-            if (performer is SiloEntity silo)
-            {
-                silo.LastAbilityUse = state.CurrentMoveIndex;
-            }
-
-            state.RegisterMove(this, performer);
-
-            Console.WriteLine(this);
-        }
-
-        public void Undo(BoardState state, Entity performer)
-        {
-            throw new NotImplementedException();
-        }
-
-        public string GetCommand()
-        {
-            return "a@ " + Board.GetCharFromColumnIndex(ColumnIndex);
-        }
-
-        public bool Equals(IMove? other)
-        {
-            return other is ColumnDisableMove otherMove && otherMove.ColumnIndex == ColumnIndex;
-        }
-
-        public override string ToString()
-        {
-            return ColumnIndex.ToString();
-        }
-    }
-
     public sealed class GravityAffectedMove : IMove
     {
         public readonly Point Origin;
@@ -223,67 +172,6 @@ namespace STOLON
             }
 
             return moves.ToArray();
-        }
-    }
-
-    public sealed class UserMoveProvider : IMoveProvider
-    {
-        private readonly IInputManager _input;
-        private readonly Kernel _kernel;
-
-        public bool IsComputer { get; }
-
-        public UserMoveProvider(IInputManager input, Kernel kernel)
-        {
-            _input = input;
-            _kernel = kernel;
-        }
-
-        public bool TryGetMove(BoardState state, ReadOnlySpan<IMove> availableMoves, [NotNullWhen(true)] out IMove? pickedMove)
-        {
-            BoardWindow window = (BoardWindow)_kernel.Windows.First(w => w is BoardWindow);
-            Board board = window.Board;
-            Vector2 worldMousePos = _input.Mouse.GetTransformedMousePosition(window.Transform * board.Camera.Transform);
-
-            foreach (IMove move in availableMoves)
-            {
-                switch (move)
-                {
-                    case GravityAffectedMove gravMove:
-                        Span<Point> path = gravMove.GetPath(state);
-                        foreach (Point pos in path)
-                        {
-                            if (state.TryGetTileAt(pos, out Tile? tile))
-                            {
-                                if (tile.Value.GetHitbox().Contains(worldMousePos))
-                                {
-                                    if (_input.Mouse.IsClicked(MouseButton.Left))
-                                    {
-                                        pickedMove = move;
-                                        return true;
-                                    }
-                                    break;
-                                }
-                            }
-                        }
-                        break;
-                    case ColumnDisableMove columnDisableMove:
-                        for (int y = 0; y < state.Dimensions.Y; y++)
-                        {
-                            if (_input.Mouse.IsClicked(MouseButton.Right) && state.Tiles[columnDisableMove.ColumnIndex, y].GetHitbox().Contains(worldMousePos))
-                            {
-                                pickedMove = move;
-                                return true;
-                            }
-                        }
-                        break;
-                    default:
-                        break;
-                }
-            }
-
-            pickedMove = null;
-            return false;
         }
     }
 }
