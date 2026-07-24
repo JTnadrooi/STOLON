@@ -82,22 +82,20 @@ namespace STOLON
 
     public static class Font2DDrawingExtensions
     {
-        public static void DrawString(this DrawingContext context, Font2D font, string text, Vector2 position, float scale = 1f, float rotation = 0f, Vector2? origin = null, Color? color = null, SpriteEffects effects = SpriteEffects.None, float layerDepth = 0f)
+        public static void DrawString(this DrawingContext context, Font2D font, ReadOnlySpan<char> text, Vector2 position, float scale = 1f, float rotation = 0f, Vector2? origin = null, Color? color = null, SpriteEffects effects = SpriteEffects.None, float layerDepth = 0f)
             => context.DrawString(font, text, position, new Vector2(scale), rotation, origin, color, effects, layerDepth);
-        public static void DrawString(this DrawingContext context, Font2D font, string text, Vector2 position, Vector2 scale, float rotation = 0f, Vector2? origin = null, Color? color = null, SpriteEffects effects = SpriteEffects.None, float layerDepth = 0f)
+        public static void DrawString(this DrawingContext context, Font2D font, ReadOnlySpan<char> text, Vector2 position, Vector2 scale, float rotation = 0f, Vector2? origin = null, Color? color = null, SpriteEffects effects = SpriteEffects.None, float layerDepth = 0f)
         {
             // WANRING !! this method breaks if you input a string with a newline before a space. if you're fixing this now then hello future nadrooi! 
             // edit: this may be caused by the shell/textregion classes, not by this
 
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            int GetUnicodeCodePoint(string text, ref int index) => (!char.IsHighSurrogate(text[index]) || ++index >= text.Length) ? text[index] : char.ConvertToUtf32(text[index - 1], text[index]);
-
-            ArgumentNullException.ThrowIfNull(text);
+            int GetUnicodeCodePoint(ReadOnlySpan<char> text, ref int index) => (!char.IsHighSurrogate(text[index]) || ++index >= text.Length) ? text[index] : char.ConvertToUtf32(text[index - 1], text[index]);
 
             float scaledLineHeight = font.CoreFont.LineHeight * scale.Y;
             float scaledLetterSpacing = font.CoreFont.LetterSpacing * scale.X;
 
-            Vector2 positionDelta = new Vector2(0, ((ReadOnlySpan<char>)text).FastCount('\n') * scaledLineHeight + scaledLineHeight);
+            Vector2 positionDelta = new Vector2(0, text.FastCount('\n') * scaledLineHeight + scaledLineHeight);
 
             for (int i = 0; i < text.Length; i++)
             {
