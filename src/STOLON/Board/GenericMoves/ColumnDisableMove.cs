@@ -18,7 +18,7 @@
 
             if (performer is SiloEntity silo)
             {
-                silo.LastAbilityUse = state.CurrentMoveIndex;
+                silo.LastAbilityUse = state.CurrentCycleIndex;
             }
 
             state.RegisterMove(this, performer);

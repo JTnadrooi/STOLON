@@ -12,7 +12,9 @@ namespace STOLON
         public Entity Player1 => _player1;
         public Entity Player2 => _player2;
 
-        public int CurrentMoveIndex { get; private set; }
+        public int CurrentMoveIndex => _moveStack.Count;
+        public int CurrentTurnIndex { get; private set; }
+        public int CurrentCycleIndex => (int)((float)CurrentTurnIndex / (float)PlayerCount);
 
         public readonly Stack<(IMove, Entity)> _moveStack;
         private readonly Tile[,] _tiles;
@@ -38,13 +40,13 @@ namespace STOLON
         public void GoNextPlayer()
         {
             _currentPlayerIndex = _currentPlayerIndex == 0 ? 1 : 0;  // 2 player support only for now...
-            CurrentMoveIndex++;
+            CurrentTurnIndex++;
         }
 
         public void GoPreviousPlayer()
         {
             _currentPlayerIndex = _currentPlayerIndex == 0 ? 1 : 0;  // 2 player support only for now...
-            CurrentMoveIndex--;
+            CurrentTurnIndex--;
         }
 
         public BoardState DeepCopy() // for multithread magic
