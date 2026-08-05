@@ -1,4 +1,5 @@
-﻿namespace STOLON
+﻿
+namespace STOLON
 {
     public static class Centering
     {
