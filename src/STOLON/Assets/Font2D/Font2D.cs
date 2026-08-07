@@ -19,7 +19,42 @@ namespace STOLON
             Dimensions = new Vector2(CoreFont.GetGlyphs(BASE_CHAR.ToString()).First().Character.XAdvance * scale, CoreFont.LineHeight * scale);
         }
         public Vector2 FastMeasure(int i) => new Vector2(Dimensions.X * i, Dimensions.Y);
-        public Vector2 FastMeasure(string s) => FastMeasure(s.Length);
+        public Vector2 FastMeasure(ReadOnlySpan<char> s) => FastMeasure(s.Length);
+        public Vector2 FastMeasureMultiline(ReadOnlySpan<char> s)
+        {
+            if (s.Length == 0)
+                return new Vector2(0, Dimensions.Y);
+
+            float maxWidth = 0;
+            float currentWidth = 0;
+            int lines = 1;
+
+            for (int i = 0; i < s.Length; i++)
+            {
+                char c = s[i];
+
+                if (c == '\n')
+                {
+                    if (currentWidth > maxWidth)
+                        maxWidth = currentWidth;
+                    currentWidth = 0;
+                    lines++;
+                }
+                else if (c == '\r')
+                {
+                    continue;
+                }
+                else
+                {
+                    currentWidth += Dimensions.X;
+                }
+            }
+
+            if (currentWidth > maxWidth)
+                maxWidth = currentWidth;
+
+            return new Vector2(maxWidth, Dimensions.Y * lines);
+        }
 
         public string Wrap(string text, Rectangle bounds, out int lineCount) => Wrap(text, bounds.Width, bounds.Height, out lineCount);
         public string Wrap(string text, int maxLineWidth, int maxLineHeight, out int lineCount)
