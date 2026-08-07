@@ -178,15 +178,14 @@ namespace STOLON
             if (!char.IsLetter(column) || char.ToLowerInvariant(column) < 'a' || char.ToLowerInvariant(column) > 'z')
                 throw new ArgumentOutOfRangeException(nameof(column), "Column must be a letter.");
 
-            return char.ToLowerInvariant(column) - 'a' + 1;
+            return char.ToLowerInvariant(column) - 'a';
         }
 
         public static char GetCharFromColumnIndex(int columnIndex)
         {
-            if (columnIndex < 1 || columnIndex > 26)
-                throw new ArgumentOutOfRangeException(nameof(columnIndex), "Column index must be between 1 and 26.");
+            ArgumentOutOfRangeException.ThrowIfLessThan(columnIndex, 0);
 
-            return (char)('a' + columnIndex - 1);
+            return (char)('a' + columnIndex);
         }
 
         public static Point GetPointFromCoords(string coords) // ex: a1
