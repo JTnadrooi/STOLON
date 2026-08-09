@@ -90,6 +90,13 @@ namespace STOLON
         {
             return this;
         }
+
+        public virtual EntityStatistic[] GetStats(BoardState state)
+        {
+            return Array.Empty<EntityStatistic>();
+        }
+
+        public virtual void OnMove(BoardState state, IMove move) { }
     }
 
     public static class EntityDrawingExtensions

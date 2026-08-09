@@ -1,4 +1,5 @@
 ﻿using AsitLib.CommandLine;
+using MonoGame.Extended.ECS;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -37,8 +38,10 @@ namespace STOLON
 
             Point movePos = Board.GetPointFromCoords(coords);
             GravityAffectedMove move = new GravityAffectedMove(movePos.X, movePos.Y);
+            Entity entity = flag.Board.State.CurrentEntity;
+            BoardState state = flag.Board.State;
 
-            move.Apply(flag.Board.State, flag.Board.State.CurrentEntity);
+            move.ApplyAndOnMove(flag.Board.State, entity);
 
             _shell.WriteLine($"Placed token at '{coords}'.");
         }
@@ -58,8 +61,8 @@ namespace STOLON
                     char column = arg.Length > 1 ? throw new ArgumentException("Invalid column coords length.", nameof(arg)) : arg[0];
 
                     ColumnDisableMove move = new ColumnDisableMove(Board.GetColumnIndexFromChar(column));
-                    move.Apply(flag.Board.State, flag.Board.State.CurrentEntity);
-                    _shell.WriteLine($"Disabled column '{column}' for 1 move.");
+                    move.ApplyAndOnMove(flag.Board.State, flag.Board.State.CurrentEntity);
+                    //_shell.WriteLine($"Disabled column '{column}' for 1 move.");
                     break;
                 default:
                     throw new InvalidOperationException("Ability not supported.");

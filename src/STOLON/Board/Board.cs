@@ -80,13 +80,13 @@ namespace STOLON
                 if (currentEntity.MoveProvider is UserMoveProvider)
                 {
                     string? moveCommand = move.GetCommand();
-                    if (moveCommand is not null)
-                    {
-                        _shell.Command(moveCommand);
-                    }
-                    else move.Apply(_state, currentEntity);
+                    _shell.Command(moveCommand);
                 }
-                else move.Apply(_state, currentEntity);
+                else
+                {
+                    move.ApplyAndOnMove(_state, currentEntity);
+                }
+
                 if (currentEntity.HasWon(_state))
                 {
                     _shell.WriteLine("Winner!");
@@ -164,12 +164,12 @@ namespace STOLON
 
         public static string GetPlayerSymbol(int playerIndex) => playerIndex switch
         {
-            0 => "[o]",
-            1 => "[x]",
-            2 => "[.]",
-            3 => "[-]",
-            4 => "[v]",
-            5 => "[~]",
+            0 => "o",
+            1 => "x",
+            2 => ".",
+            3 => "-",
+            4 => "v",
+            5 => "~",
             _ => throw new Exception()
         };
 

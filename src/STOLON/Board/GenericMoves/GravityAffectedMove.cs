@@ -20,7 +20,7 @@
             int pathLength = GetPath(pathBuffer, state);
             Point finalPos = pathBuffer[pathLength - 1];
 
-            TileAttributes attributes = TileAttribute.GetOccupiedTileAttributeFor(state.GetEntityIndex(performer));
+            TileAttributes attributes = TileAttribute.GetOccupiedTileAttributeFor(state.GetPlayerIndex(performer));
             attributes |= TileAttributes.Solid;
 
             state.AddAttributes(finalPos, attributes);

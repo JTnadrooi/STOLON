@@ -110,7 +110,7 @@ namespace STOLON
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public int GetEntityIndex(Entity entity) => entity == Player1 ? 0 : 1;
+        public int GetPlayerIndex(Entity entity) => entity == Player1 ? 0 : 1;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool RemoveAttributes(Point tilePos, TileAttributes attributesToRemove)

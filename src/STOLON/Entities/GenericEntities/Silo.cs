@@ -40,27 +40,24 @@ namespace STOLON
     public class SiloEntity : Entity
     {
         internal int LastAbilityUse;
+        internal int AbilityCooldown;
 
         public SiloEntity(EntityDefinition definition, ITexture2DCollection textures, IMoveProvider moveProvider) : base(definition, moveProvider)
         {
-            LastAbilityUse = int.MinValue;
+            LastAbilityUse = -100;
+            AbilityCooldown = 1; // after each ability use, 1 cycle must pass before it can be used again
         }
 
         public override bool HasWon(BoardState state)
         {
-            return state.SearchFor(SearchTarget.GetDefaultTargets(), state.GetEntityIndex(this));
+            return IsWinOnCurrentMoveAllowed(state) && state.SearchFor(SearchTarget.GetDefaultTargets(), state.GetPlayerIndex(this));
         }
 
         public override IMove[] GetAvailableMoves(BoardState state)
         {
             List<IMove> availableMoves = GravityAffectedMove.GetUniqueMoves(state).ToList();
 
-            //if (state._currentPlayerIndex == 0)
-            //{
-            //    Console.WriteLine(LastAbilityUse + " " + state.CurrentMoveIndex);
-            //}
-
-            if (state.CurrentMoveIndex > LastAbilityUse + 1 * state.PlayerCount)
+            if (GetCyclesUntilAbility(state) <= 0)
             {
                 for (int i = 0; i < state.Dimensions.X; i++)
                 {
@@ -69,6 +66,35 @@ namespace STOLON
             }
 
             return availableMoves.ToArray();
+        }
+
+        private int GetCyclesUntilAbility(BoardState state)
+            => (LastAbilityUse + AbilityCooldown + 1) - (state.CurrentCycleIndex);
+
+        private bool IsWinOnCurrentMoveAllowed(BoardState state)
+        {
+            return GetCyclesUntilAbility(state) <= 0;
+        }
+
+        public override EntityStatistic[] GetStats(BoardState state)
+        {
+            int cyclesUntilAbility = Math.Max(0, GetCyclesUntilAbility(state));
+            string abilityInContent = cyclesUntilAbility == 0 ? "READY" : cyclesUntilAbility.ToString();
+
+            string winnableTurnContent = IsWinOnCurrentMoveAllowed(state).ToString().ToUpper();
+
+            return [
+                new EntityStatistic("Abilty in",  abilityInContent),
+                new EntityStatistic("Winnable turn",  winnableTurnContent),
+            ];
+        }
+
+        public override void OnMove(BoardState state, IMove move)
+        {
+            if (move is ColumnDisableMove)
+            {
+                Console.WriteLine("Not there.");
+            }
         }
     }
 }
