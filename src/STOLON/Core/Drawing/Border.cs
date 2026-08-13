@@ -86,7 +86,7 @@ namespace STOLON
 
     public static class BorderDrawingExtensions
     {
-        public static void DrawBorderAround(this DrawingContext drawingContext, Border border, Rectangle innerBounds)
+        public static void DrawBorderAround(this DrawingContext drawingContext, Border border, Rectangle innerBounds, Color? color = null)
         {
             if (border.ScalingStyle == BorderScalingStyle.Repeat) throw new NotImplementedException();
 
@@ -111,24 +111,34 @@ namespace STOLON
             drawingContext.Draw(border.BottomRight,
                 new Vector2(innerBounds.X + innerBounds.Width - Border.RegionSize + border.PaddingRight, cornerBottomY));
 
-            // border drawing ensues.
+            // border drawing ensues
 
             drawingContext.Draw(border.Top,
-                new Vector2(borderOffsetX, cornerTopY), scale: new Vector2(borderXStretch, 1));
+                new Vector2(borderOffsetX, cornerTopY), scale: new Vector2(borderXStretch, 1), color: color);
 
             drawingContext.Draw(border.Bottom,
-                new Vector2(borderOffsetX, cornerBottomY), scale: new Vector2(borderXStretch, 1));
+                new Vector2(borderOffsetX, cornerBottomY), scale: new Vector2(borderXStretch, 1), color: color);
 
             drawingContext.Draw(border.Left,
-                new Vector2(innerBounds.X - border.PaddingLeft, borderOffsetY), scale: new Vector2(1, borderYStretch));
+                new Vector2(innerBounds.X - border.PaddingLeft, borderOffsetY), scale: new Vector2(1, borderYStretch), color: color);
 
             drawingContext.Draw(border.Right,
-                new Vector2(innerBounds.X + innerBounds.Width - Border.RegionSize + border.PaddingRight, borderOffsetY), scale: new Vector2(1, borderYStretch));
+                new Vector2(innerBounds.X + innerBounds.Width - Border.RegionSize + border.PaddingRight, borderOffsetY), scale: new Vector2(1, borderYStretch), color: color);
         }
 
-        public static void DrawBorderInside(this DrawingContext drawingContext, Border border, Rectangle outerBounds)
+        public static void DrawBorderInside(this DrawingContext drawingContext, Border border, Rectangle outerBounds, Color? color = null)
         {
-            throw new NotImplementedException();
+            Rectangle innerBounds = new Rectangle(
+                outerBounds.X + border.PaddingLeft,
+                outerBounds.Y + border.PaddingBottom,
+                outerBounds.Width - border.PaddingLeft - border.PaddingRight,
+                outerBounds.Height - border.PaddingBottom - border.PaddingTop
+            );
+
+            if (innerBounds.Width <= 0 || innerBounds.Height <= 0)
+                throw new InvalidOperationException("Border padding exceeds the outer bounds size.");
+
+            drawingContext.DrawBorderAround(border, innerBounds, color);
         }
     }
 }

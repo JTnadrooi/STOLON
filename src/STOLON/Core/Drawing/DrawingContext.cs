@@ -39,6 +39,13 @@ namespace STOLON
             }
         }
 
+        private readonly IRichLogger _logger;
+        private readonly IConfiguration _config;
+        private readonly IFont2DCollection _fonts;
+        private readonly ITexture2DCollection _textures;
+        private readonly IInputManager _input;
+
+        private readonly IEnumerable<Shader> _shaders;
         public ReadOnlyDictionary<string, Shader> Shaders { get; }
 
         /// <summary>
@@ -177,16 +184,10 @@ namespace STOLON
         private RenderTarget2D _rt2;
         private bool _isSpriteBatchActive;
         private readonly SamplerState _defaultSamplerState;
+        private readonly Border _roundedBorder;
 
         public const int DITHER_FRAME_COUNT = 5;
         public const int DITHER_TEXTURE_SIZE = 32;
-
-        private readonly IRichLogger _logger;
-        private readonly IConfiguration _config;
-        private readonly IFont2DCollection _fonts;
-        private readonly ITexture2DCollection _textures;
-        private readonly IEnumerable<Shader> _shaders;
-        private readonly IInputManager _input;
 
         public DrawingContext(
             IRichLogger logger,
@@ -219,6 +220,8 @@ namespace STOLON
 
             _shaderDict = new Dictionary<string, Shader>();
             Shaders = _shaderDict.AsReadOnly();
+
+            _roundedBorder = new Border(_textures["UI\\rounded-border"], 1, 1, 1, 1);
 
             _logger.Log(">searching for effects");
             foreach (Shader shader in _shaders)
@@ -673,6 +676,22 @@ namespace STOLON
 
         public void DrawRectangle(Rectangle rectangle, Color? color = null, float thickness = Interface.LineWidth, float layerDepth = 0f)
             => SpriteBatch.DrawRectangle(rectangle, color ?? Color.White, thickness, layerDepth);
+
+        public void DrawRoundedRectangle(Rectangle rectangle, Color? color = null, float thickness = Interface.LineWidth, float layerDepth = 0f)
+        {
+            this.DrawBorderInside(_roundedBorder, rectangle, color);
+        }
+        public void DrawFilledRoundedRectangle(Rectangle rectangle, Color? borderColor = null, Color? insideColor = null, float thickness = Interface.LineWidth, float layerDepth = 0f)
+        {
+            this.DrawBorderInside(_roundedBorder, rectangle, borderColor);
+            Rectangle filled = new Rectangle(
+                rectangle.X + 1,
+                rectangle.Y + 1,
+                rectangle.Width - 2,
+                rectangle.Height - 2
+            );
+            DrawArea(filled, insideColor);
+        }
         //public void DrawRectangle(RectangleF rectangle, Color? color = null, float thickness = Interface.LINE_WIDTH, float layerDepth = 0f)
         //    => _spriteBatch.DrawRectangle(rectangle, color, thickness, layerDepth);
 
