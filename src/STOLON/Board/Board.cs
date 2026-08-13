@@ -12,6 +12,8 @@ namespace STOLON
         public BoardState InitialState { get; }
         public BoardState State => _state;
 
+        public Matrix Transform { get; set; }
+
         private readonly ITexture2DCollection _textures;
         private readonly IFont2DCollection _fonts;
         private readonly IInputManager _input;
@@ -46,7 +48,7 @@ namespace STOLON
 
         public void Update(int elapsedMilliseconds)
         {
-            Vector2 worldMousePos = Camera.Unproject(_input.Mouse.Position);
+            Vector2 worldMousePos = _input.Mouse.GetTransformedMousePosition(Transform * Camera.Transform);
 
             int mouseStateCoefficient = _input.Mouse.GetCoefficient();
 
@@ -98,10 +100,7 @@ namespace STOLON
         {
             Matrix original = drawingContext.TransformMatrix!.Value;
 
-            // compensate for camera zoom
-            // and build a new transform: offset then camera
-            Vector2 compensatedOffset = new Vector2(drawingContext.TransformMatrix.Value.M41, drawingContext.TransformMatrix.Value.M42) / Camera.Zoom;
-            drawingContext.TransformMatrix = Matrix.CreateTranslation(compensatedOffset.X, compensatedOffset.Y, 0) * Camera.DrawTransform;
+            drawingContext.TransformMatrix = Camera.DrawTransform * original;
 
             float totalWidth = _state.Dimensions.X * TileSize;
             float totalHeight = _state.Dimensions.Y * TileSize;

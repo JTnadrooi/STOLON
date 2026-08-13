@@ -48,12 +48,12 @@
 
         public Vector2 Project(Vector2 worldPosition)
         {
-            return (worldPosition - Position) * Zoom + ScreenSize / 2;
+            return Vector2.Transform(worldPosition, DrawTransform);
         }
 
         public Vector2 Unproject(Vector2 screenPosition)
         {
-            return Position + (screenPosition - ScreenSize / 2) / Zoom;
+            return Vector2.Transform(screenPosition, Transform);
         }
 
         public void OnPixel(ref Vector2 worldPosition)

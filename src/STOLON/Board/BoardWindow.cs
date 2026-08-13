@@ -51,6 +51,7 @@ namespace STOLON
 
         protected override void UpdateContents(int elapsedMilliseconds)
         {
+            _board.Transform = Transform;
             _board.Camera.Dimensions = InnerBounds.Size;
             _board.Update(elapsedMilliseconds);
         }
