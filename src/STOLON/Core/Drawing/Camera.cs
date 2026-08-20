@@ -29,11 +29,16 @@
             }
         }
 
+        public Vector2 ScreenOffset { get; set; }
+
+        public Matrix DrawTransform =>
+            Matrix.CreateTranslation(-Position.X, -Position.Y, 0) *
+            Matrix.CreateScale(Zoom) *
+            Matrix.CreateRotationZ(Rotation) *
+            Matrix.CreateTranslation(ScreenSize.X / 2 + ScreenOffset.X,
+                                     ScreenSize.Y / 2 + ScreenOffset.Y, 0);
+
         public Matrix Transform => Matrix.Invert(DrawTransform);
-        public Matrix DrawTransform => Matrix.CreateTranslation(-Position.X, -Position.Y, 0) *
-                                Matrix.CreateScale(Zoom) *
-                                Matrix.CreateRotationZ(Rotation) *
-                                Matrix.CreateTranslation(ScreenSize.X / 2, ScreenSize.Y / 2, 0);
 
         public Camera2D(Point? dimensions = null)
         {
@@ -47,13 +52,55 @@
         }
 
         public Vector2 Project(Vector2 worldPosition)
-        {
-            return Vector2.Transform(worldPosition, DrawTransform);
-        }
+            => Vector2.Transform(worldPosition, DrawTransform);
 
         public Vector2 Unproject(Vector2 screenPosition)
+            => Vector2.Transform(screenPosition, Transform);
+
+        public Rectangle Project(Rectangle rectangle)
+            => TransformRectangle(rectangle, DrawTransform);
+
+        public Rectangle Unproject(Rectangle rectangle)
+            => TransformRectangle(rectangle, Transform);
+
+        public Line Project(Line line)
+            => TransformLine(line, DrawTransform);
+
+        public Line Unproject(Line line)
+            => TransformLine(line, Transform);
+
+        private Rectangle TransformRectangle(Rectangle rect, Matrix matrix)
         {
-            return Vector2.Transform(screenPosition, Transform);
+            Vector2 topLeft = new Vector2(rect.X, rect.Y);
+            Vector2 topRight = new Vector2(rect.X + rect.Width, rect.Y);
+            Vector2 bottomLeft = new Vector2(rect.X, rect.Y + rect.Height);
+            Vector2 bottomRight = new Vector2(rect.X + rect.Width, rect.Y + rect.Height);
+
+            Vector2.Transform(ref topLeft, ref matrix, out Vector2 tl);
+            Vector2.Transform(ref topRight, ref matrix, out Vector2 tr);
+            Vector2.Transform(ref bottomLeft, ref matrix, out Vector2 bl);
+            Vector2.Transform(ref bottomRight, ref matrix, out Vector2 br);
+
+            float minX = Math.Min(Math.Min(tl.X, tr.X), Math.Min(bl.X, br.X));
+            float maxX = Math.Max(Math.Max(tl.X, tr.X), Math.Max(bl.X, br.X));
+            float minY = Math.Min(Math.Min(tl.Y, tr.Y), Math.Min(bl.Y, br.Y));
+            float maxY = Math.Max(Math.Max(tl.Y, tr.Y), Math.Max(bl.Y, br.Y));
+
+            return new Rectangle(
+                (int)Math.Round(minX),
+                (int)Math.Round(minY),
+                (int)Math.Round(maxX - minX),
+                (int)Math.Round(maxY - minY)
+            );
+        }
+
+        private Line TransformLine(Line line, Matrix matrix)
+        {
+            Vector2 inStart = line.Start;
+            Vector2 inEnd = line.End;
+            Vector2.Transform(ref inStart, ref matrix, out Vector2 start);
+            Vector2.Transform(ref inEnd, ref matrix, out Vector2 end);
+            return new Line(start, end);
         }
 
         public void OnPixel(ref Vector2 worldPosition)

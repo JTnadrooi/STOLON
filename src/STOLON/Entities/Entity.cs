@@ -91,9 +91,9 @@ namespace STOLON
             return this;
         }
 
-        public virtual EntityStatistic[] GetStats(BoardState state)
+        public virtual Stat[] GetStats(BoardState state)
         {
-            return Array.Empty<EntityStatistic>();
+            return Array.Empty<Stat>();
         }
 
         public virtual void OnMove(BoardState state, IMove move) { }

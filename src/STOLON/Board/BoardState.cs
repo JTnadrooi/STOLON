@@ -11,6 +11,7 @@ namespace STOLON
         public Entity CurrentEntity => _currentPlayerIndex == 0 ? Player1 : Player2;
         public Entity Player1 => _player1;
         public Entity Player2 => _player2;
+        public bool IsMirror => _player1.GetType() == _player2.GetType();
 
         public int CurrentMoveIndex => _moveStack.Count;
         public int CurrentTurnIndex { get; private set; }
@@ -23,6 +24,7 @@ namespace STOLON
         private readonly Point _dimensions;
 
         public int _currentPlayerIndex;
+        public int CurrentPlayerIndex => _currentPlayerIndex;
 
         public int PlayerCount => 2;
 

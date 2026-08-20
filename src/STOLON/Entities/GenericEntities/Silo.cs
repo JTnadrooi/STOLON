@@ -76,7 +76,7 @@ namespace STOLON
             return GetCyclesUntilAbility(state) <= 0;
         }
 
-        public override EntityStatistic[] GetStats(BoardState state)
+        public override Stat[] GetStats(BoardState state)
         {
             int cyclesUntilAbility = Math.Max(0, GetCyclesUntilAbility(state));
             string abilityInContent = cyclesUntilAbility == 0 ? "READY" : cyclesUntilAbility.ToString();
@@ -84,8 +84,8 @@ namespace STOLON
             string winnableTurnContent = IsWinOnCurrentMoveAllowed(state).ToString().ToUpper();
 
             return [
-                new EntityStatistic("Abilty in",  abilityInContent),
-                new EntityStatistic("Winnable turn",  winnableTurnContent),
+                new Stat("Abilty in",  abilityInContent),
+                new Stat("Winnable turn",  winnableTurnContent),
             ];
         }
 

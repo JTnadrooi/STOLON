@@ -13,6 +13,7 @@ namespace STOLON
         public BoardState State => _state;
 
         public Matrix Transform { get; set; }
+        public Vector2 Offset { get; set; } = Vector2.Zero;
 
         private readonly ITexture2DCollection _textures;
         private readonly IFont2DCollection _fonts;
@@ -68,7 +69,6 @@ namespace STOLON
             }
 
             _desiredZoom = 0.3f * Math.Min((float)Camera.Dimensions.X / BoardWindow.InitialSizeX, (float)Camera.Dimensions.Y / BoardWindow.InitialSizeY);
-
             //if (_input.IsPressed(MouseButton.Right)) _desiredCameraPos += (_input.PreviousMouse.Position - _input.CurrentMouse.Position).ToVector2(); // do this smarterly.
 
             float smoothness = 0.003f;
@@ -98,7 +98,7 @@ namespace STOLON
 
         public void Draw(DrawingContext drawingContext)
         {
-            Matrix original = drawingContext.TransformMatrix!.Value;
+            Matrix original = drawingContext.TransformMatrix!.Value; // this is the window drawtransform
 
             drawingContext.TransformMatrix = Camera.DrawTransform * original;
 
@@ -159,6 +159,27 @@ namespace STOLON
             drawingContext.TransformMatrix = original;
 
             //drawingContext.RegisterDraw(this, new Rectangle());
+        }
+
+        public Stat[] GetStats()
+        {
+            Stat currentPlayerStat = new Stat("Current", _state.IsMirror ? $"{_state.CurrentEntity.Definition.Name} ({_state.CurrentPlayerIndex})" : _state.CurrentEntity.Definition.Name);
+            Stat cycleIndexStat = new Stat("Cycle", _state.CurrentCycleIndex);
+            Stat turnIndexStat = new Stat("Turn", _state.CurrentTurnIndex);
+
+            return [
+                currentPlayerStat,
+                cycleIndexStat,
+                turnIndexStat,
+            ];
+        }
+
+        /// <summary>
+        /// Gets the screen board bouns, uses <see cref="Transform"/>.
+        /// </summary>
+        public Rectangle GetScreenBoardBounds()
+        {
+            return Camera.Project(new Rectangle(0, 0, State.Dimensions.X * TileSize, State.Dimensions.Y * TileSize));
         }
 
         public static string GetPlayerSymbol(int playerIndex) => playerIndex switch
