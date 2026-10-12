@@ -6,6 +6,14 @@ namespace STOLON
 {
     public sealed class BoardState
     {
+        [Flags]
+        private enum UpdateTilesFlags
+        {
+            None = 0,
+            Move = 1 << 0,
+            Turn = 1 << 1,
+        }
+
         public Point Dimensions => _dimensions;
         public Tile[,] Tiles => _tiles;
         public Entity CurrentEntity => _currentPlayerIndex == 0 ? Player1 : Player2;
@@ -39,17 +47,20 @@ namespace STOLON
             _currentPlayerIndex = currentPlayer;
         }
 
-        public void GoNextPlayer()
+        public void EndTurn()
         {
             _currentPlayerIndex = _currentPlayerIndex == 0 ? 1 : 0;  // 2 player support only for now...
             CurrentTurnIndex++;
+            CurrentEntity.TurnBytesUsed = 0;
+
+            Console.WriteLine("AA");
         }
 
-        public void GoPreviousPlayer()
-        {
-            _currentPlayerIndex = _currentPlayerIndex == 0 ? 1 : 0;  // 2 player support only for now...
-            CurrentTurnIndex--;
-        }
+        //public void GoPreviousPlayer()
+        //{
+        //    _currentPlayerIndex = _currentPlayerIndex == 0 ? 1 : 0;  // 2 player support only for now...
+        //    CurrentTurnIndex--;
+        //}
 
         public BoardState DeepCopy() // for multithread magic
         {
@@ -135,26 +146,40 @@ namespace STOLON
             return true;
         }
 
-        public void RegisterMove(IMove move, Entity performer)
+        public void RegisterMove(IMove move, Entity performer, int moveBytes)
         {
             _moveStack.Push((move, performer));
-            UpdateTiles();
+            performer.TurnBytesUsed += moveBytes;
+
+            Console.WriteLine("Registered move with moveBytes(size): " + moveBytes);
+
+            if (performer.TurnBytesUsed > performer.TurnBytesMax)
+                throw new InvalidOperationException($"Performer TurnBytesUsed ('{performer.TurnBytesUsed}') cannot be more than performer TurnBytesMax ('{performer.TurnBytesMax}').");
+
+            UpdateTiles(UpdateTilesFlags.Move | UpdateTilesFlags.Turn);
         }
 
-        // not every frame ofc
-        private void UpdateTiles()
+        private void UpdateTiles(UpdateTilesFlags flags)
         {
+            if (flags == UpdateTilesFlags.None) return;
+
+            bool isMoveUpdate = (flags & UpdateTilesFlags.Move) != 0;
+            bool isTurnUpdate = (flags & UpdateTilesFlags.Turn) != 0;
+
             for (int x = 0; x < Tiles.GetLength(0); x++)
                 for (int y = 0; y < Tiles.GetLength(1); y++)
                 {
-                    if (Tiles[x, y].HasAttribute(TileAttributes.Disabled0))
+                    if (isTurnUpdate)
                     {
-                        RemoveAttributes(new Point(x, y), TileAttributes.Disabled);
-                    }
-                    if (Tiles[x, y].HasAttribute(TileAttributes.Disabled1))
-                    {
-                        RemoveAttributes(new Point(x, y), TileAttributes.Disabled);
-                        AddAttributes(new Point(x, y), TileAttributes.Disabled0);
+                        if (Tiles[x, y].HasAttribute(TileAttributes.Disabled0))
+                        {
+                            RemoveAttributes(new Point(x, y), TileAttributes.Disabled);
+                        }
+                        if (Tiles[x, y].HasAttribute(TileAttributes.Disabled1))
+                        {
+                            RemoveAttributes(new Point(x, y), TileAttributes.Disabled);
+                            AddAttributes(new Point(x, y), TileAttributes.Disabled0);
+                        }
                     }
                 }
         }

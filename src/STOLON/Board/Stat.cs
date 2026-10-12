@@ -32,6 +32,16 @@
         {
             return new Stat(label, isReady ? "READY" : "NOT READY");
         }
+
+        public static Stat GetDivStat(int length = 3)
+        {
+            return new Stat(new string('-', length), string.Empty);
+        }
+
+        public static Stat GetTitleStat(string title)
+        {
+            return new Stat(title, string.Empty);
+        }
     }
 
     public static class Stats
@@ -46,7 +56,12 @@
                 if (!first) sb.Append('\n');
                 first = false;
 
-                sb.Append(s.Label).Append(": ").Append(s.Content);
+                sb.Append(s.Label);
+                if (s.Content.Length > 0)
+                {
+                    sb.Append(": ");
+                }
+                sb.Append(s.Content);
             }
 
             return sb.ToString();

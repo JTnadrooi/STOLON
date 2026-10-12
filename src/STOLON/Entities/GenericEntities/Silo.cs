@@ -46,6 +46,8 @@ namespace STOLON
         {
             LastAbilityUse = -100;
             AbilityCooldown = 1; // after each ability use, 1 cycle must pass before it can be used again
+
+            TurnBytesMax = 100;
         }
 
         public override bool HasWon(BoardState state)
@@ -57,7 +59,7 @@ namespace STOLON
         {
             List<IMove> availableMoves = GravityAffectedMove.GetUniqueMoves(state).ToList();
 
-            if (GetCyclesUntilAbility(state) <= 0)
+            if (GetCyclesUntilAbility(state) <= 0 && TurnBytesRemaining > ColumnDisableMove.TurnBytesRequired)
             {
                 for (int i = 0; i < state.Dimensions.X; i++)
                 {

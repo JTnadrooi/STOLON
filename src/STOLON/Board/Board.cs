@@ -66,6 +66,14 @@ namespace STOLON
                     _desiredCameraPos.Y += 1;
                 if (_input.IsPressed(Keys.S))
                     _desiredCameraPos.Y += -1;
+
+                if (_input.IsPressed(Keys.Space))
+                {
+                    if (State.CurrentEntity.TurnBytesUsed > 0)
+                    {
+                        _shell.Command("tend");
+                    }
+                }
             }
 
             _desiredZoom = 0.3f * Math.Min((float)Camera.Dimensions.X / BoardWindow.InitialSizeX, (float)Camera.Dimensions.Y / BoardWindow.InitialSizeY);
@@ -171,6 +179,10 @@ namespace STOLON
                 currentPlayerStat,
                 cycleIndexStat,
                 turnIndexStat,
+                Stat.GetDivStat(5),
+                Stat.GetTitleStat("Cycle Info"),
+                new Stat("Moves left", 0),
+                new Stat("Abilities left", 0),
             ];
         }
 

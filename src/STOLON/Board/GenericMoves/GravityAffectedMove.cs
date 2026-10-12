@@ -8,6 +8,7 @@
         /// Represents the maxmimum amount of tiles a token can travel.
         /// </summary>
         public const int MaxMovePathLength = 128;
+        public const int TurnBytesRequired = 64;
 
         public GravityAffectedMove(int originX, int originY)
         {
@@ -24,8 +25,7 @@
             attributes |= TileAttributes.Solid;
 
             state.AddAttributes(finalPos, attributes);
-            state.GoNextPlayer();
-            state.RegisterMove(this, performer);
+            state.RegisterMove(this, performer, TurnBytesRequired);
         }
 
         public void Undo(BoardState state, Entity performer)
@@ -153,6 +153,11 @@
 
         public static IMove[] GetUniqueMoves(BoardState state)
         {
+            if (state.CurrentEntity.TurnBytesRemaining < GravityAffectedMove.TurnBytesRequired)
+            {
+                return Array.Empty<IMove>();
+            }
+
             HashSet<Point> seenOrigins = new HashSet<Point>();
             List<GravityAffectedMove> moves = new List<GravityAffectedMove>();
 

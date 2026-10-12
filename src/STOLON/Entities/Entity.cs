@@ -69,6 +69,10 @@ namespace STOLON
 
         public ImmutableArray<ConditionalNote> ActiveNotes { get; }
 
+        public int TurnBytesUsed { get; set; } // not actual bytes, fully managed by boardstate.
+        public int TurnBytesRemaining => TurnBytesMax - TurnBytesUsed;
+        public int TurnBytesMax { get; set; }
+
         public Entity(EntityDefinition definition, IMoveProvider moveProvider)
         {
             _moveProvider = moveProvider;

@@ -4,6 +4,8 @@
     {
         public readonly int ColumnIndex;
 
+        public const int TurnBytesRequired = 32;
+
         public ColumnDisableMove(int columnIndex)
         {
             ColumnIndex = columnIndex;
@@ -21,7 +23,7 @@
                 silo.LastAbilityUse = state.CurrentCycleIndex;
             }
 
-            state.RegisterMove(this, performer);
+            state.RegisterMove(this, performer, TurnBytesRequired);
 
             Console.WriteLine(this);
         }
