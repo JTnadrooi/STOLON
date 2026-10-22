@@ -128,7 +128,7 @@ namespace STOLON
             {
                 return (TWindow)windowFromWindows;
             }
-            else throw new InvalidOperationException($"Window with type '{windowType.ToString()}' not registerd.");
+            else throw new InvalidOperationException($"Window with type '{windowType.ToString()}' is not registerd.");
         }
 
         /// <summary>

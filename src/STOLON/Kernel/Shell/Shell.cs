@@ -162,6 +162,11 @@ namespace STOLON
             #endregion
 
             UpdateRegionPositions(true);
+
+            foreach (ShellRegion region in _regions)
+            {
+                region.PostUpdate();
+            }
         }
 
         public void Draw(DrawingContext drawingContext)

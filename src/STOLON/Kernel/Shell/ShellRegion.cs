@@ -38,6 +38,12 @@
         public Rectangle Bounds => new Rectangle(((int)Position.X), ((int)Position.Y), Width, Height);
 
         public virtual void Update(int elapsedMilliseconds) { }
+
+        /// <summary>
+        /// Called after <see cref="Shell.UpdateRegionPositions"/>.
+        /// </summary>
+        public virtual void PostUpdate() { }
+
         public virtual void Draw(DrawingContext drawingContext) { }
 
         /// <summary>

@@ -84,17 +84,22 @@ namespace STOLON
                 _window = null;
                 _isWindowLocked = false;
             }
-            else if (_window?.Status == WindowStatus.Open)
+        }
+
+        public override void PostUpdate()
+        {
+            if (_window is null) return;
+
+            if (_isWindowLocked)
+            {
+                _window.Position = Position;
+            }
+            else if (_window.Status == WindowStatus.Open)
             {
                 Vector2 textSize = _font.FastMeasure(_window.Name);
                 _windowSlotNamePos = Centering.Center(textSize.ToPoint(), _windowSlotTex.Bounds.At(Position.ToPoint()));
                 _windowSlotNamePos += new Vector2(0, -1);
                 NumberHelper.OnPixel(ref _windowSlotNamePos);
-            }
-
-            if (_isWindowLocked)
-            {
-                _window.Position = Position;
             }
         }
 
