@@ -94,10 +94,8 @@ namespace STOLON
             if (InnerBounds.Width > 500)
                 return 0;
 
-            // Screen X of the board's left edge (world x=0) with no offset
-            float boardLeftNoOffset = _board.Camera.ScreenSize.X / 2 - _board.Camera.Position.X * _board.Camera.Zoom;
+            float boardLeftNoOffset = _board.Camera.ScreenSize.X / 2 - _board.Camera.Position.X * _board.BaseZoom;
 
-            // Minimum board left edge to leave room for the shortcut view
             float minBoardLeft = ShortcutView.MaxWidth + ShortcutView.BoundsMargin;
 
             return Math.Max(0, minBoardLeft - boardLeftNoOffset);
