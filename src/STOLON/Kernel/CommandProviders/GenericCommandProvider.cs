@@ -26,9 +26,17 @@ namespace STOLON
         }
 
         [KernelCommand(".", Id = "entity", Aliases = ["e"])]
-        public void ShowEntity([EntityId] string id)
+        public void ShowEntity([EntityId] string? id)
         {
-            _shell.WriteEntityDefinition(_entityDefinitions.First(e => e.Id == id));
+            if (id is null)
+            {
+                _shell.WriteLine("Available entities:");
+                _shell.WriteLine(_entityDefinitions.Select(e => e.Id).ToJoinedString("\n"));
+            }
+            else
+            {
+                _shell.WriteEntityDefinition(_entityDefinitions.First(e => e.Id == id));
+            }
         }
     }
 }
