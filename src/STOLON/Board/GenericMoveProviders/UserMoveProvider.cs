@@ -9,8 +9,6 @@ namespace STOLON
         private readonly IInputManager _input;
         private readonly Kernel _kernel;
 
-        public bool IsComputer { get; }
-
         public UserMoveProvider(IInputManager input, Kernel kernel)
         {
             _input = input;
@@ -48,10 +46,14 @@ namespace STOLON
                     case ColumnDisableMove columnDisableMove:
                         for (int y = 0; y < state.Dimensions.Y; y++)
                         {
-                            if (_input.Mouse.IsClicked(MouseButton.Right) && state.Tiles[columnDisableMove.ColumnIndex, y].GetHitbox().Contains(worldMousePos))
+                            if (state.Tiles[columnDisableMove.ColumnIndex, y].GetHitbox().Contains(worldMousePos))
                             {
-                                pickedMove = move;
-                                return true;
+                                if (_input.Mouse.IsClicked(MouseButton.Right))
+                                {
+                                    pickedMove = move;
+                                    return true;
+                                }
+                                break;
                             }
                         }
                         break;
