@@ -15,6 +15,11 @@ namespace STOLON
         private readonly IInputManager _input;
 
         public IReadOnlyList<Window> Windows { get; }
+        /// <summary>
+        /// Gets the currently focused window, which is the top-most window in the drawing order.
+        /// Returns <see langword="null"/> if no windows are registered.
+        /// </summary>
+        public Window? FocussedWindow => _drawingOrder.Count == 0 ? null : _drawingOrder[_drawingOrder.Count - 1];
 
         private readonly List<Window> _windows;
         private readonly List<Window> _drawingOrder;
@@ -158,6 +163,19 @@ namespace STOLON
 
         public void Update(int elapsedMilliseconds)
         {
+            if (_input.IsClicked(MouseButton.Left))
+            {
+                for (int i = _drawingOrder.Count - 1; i >= 0; i--) // topmost bottom
+                {
+                    Window w = _drawingOrder[i];
+                    if (_input.IsMouseOn(w) && w.OuterBounds.Contains(_input.Mouse.Position))
+                    {
+                        w.Focus();
+                        break;
+                    }
+                }
+            }
+
             for (int i = 0; i < _windows.Count; i++)
             {
                 Window window = _windows[i];

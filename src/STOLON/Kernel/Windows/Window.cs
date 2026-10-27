@@ -53,6 +53,8 @@ namespace STOLON
         public bool IsResizable { get; protected set; }
         public bool IsBorderless { get; protected set; }
 
+        public bool IsFocus => this == _kernel.FocussedWindow;
+
         /// <summary>
         /// Gets if there can only be one instance of this <see cref="Window"/>. Should be constant and the same for each <see cref="Window"/> of the same type.
         /// </summary>
@@ -518,11 +520,6 @@ namespace STOLON
             bool isMouseOnThis = _input.IsMouseOn(this);
 
             Controllers.Update(elapsedMilliseconds);
-
-            if (isMouseOnThis && _input.IsClicked(MouseButton.Left) && OuterBounds.Contains(_input.Mouse.Position))
-            {
-                Focus();
-            }
 
             for (int i = 0; i < _orderedButtons.Length; i++)
             {
