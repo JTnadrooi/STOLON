@@ -189,8 +189,5 @@ namespace STOLON
             (IMove move, Entity entity) = _moveStack.Pop();
             move.Undo(this, entity);
         }
-
-        public static BoardState GetDefault(Entity player1, Entity player2)
-            => new BoardState(Tile.GetTiles(new Vector2(8).ToPoint()), player1, player2);
     }
 }

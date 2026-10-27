@@ -14,7 +14,7 @@ namespace STOLON
 
         public override BoardState GetInitialState(Entity player1, Entity player2)
         {
-            return BoardState.GetDefault(player1, player2);
+            return new BoardState(Tile.GetTiles(new Vector2(8).ToPoint()), player1, player2);
         }
     }
 }
