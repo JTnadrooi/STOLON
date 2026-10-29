@@ -1,4 +1,5 @@
-﻿using System;
+﻿using MonoGame.Extended;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -40,7 +41,7 @@ namespace STOLON
                 drawingContext.DrawFilledRoundedRectangle(_bounds, insideColor: Color.Black);
                 _stats.Draw(drawingContext);
 
-                drawingContext.RegisterDraw(this, _bounds);
+                //drawingContext.RegisterDraw(this, _bounds);
             }
         }
 
@@ -48,6 +49,7 @@ namespace STOLON
         private readonly IInputManager _input;
         private readonly ILogger _logger;
         private readonly Address _address;
+        private readonly Shell _shell;
         private readonly CommandManager _commandManager;
 
         public const int InitialSizeX = 352;
@@ -74,6 +76,7 @@ namespace STOLON
             _board = new Board(deps.Textures, deps.Fonts, deps.Input, logger, shell, address.GetInitialState(player1, player2));
             _board.Camera.ScreenOffset = new Vector2(ComputeDesiredOffset(), 0); // 50
             _shortcutView = new ShortcutView(this);
+            _shell = shell;
 
             IsSingleInstance = true;
             MinSize = new Point((int)(InitialSizeX * 1), (int)(InitialSizeY * .8));
@@ -105,8 +108,47 @@ namespace STOLON
         {
             _board.Transform = Transform;
             _board.Camera.Dimensions = InnerBounds.Size;
-            _board.Update(elapsedMilliseconds);
 
+            Vector2 worldMousePos = _input.Mouse.GetTransformedMousePosition(Transform * _board.Camera.Transform);
+
+            int mouseStateCoefficient = _input.Mouse.GetCoefficient();
+
+            if (IsFocus && !_shell.IsTyping)
+            {
+                if (_input.IsPressed(Keys.LeftShift))
+                {
+                    if (mouseStateCoefficient == 0) mouseStateCoefficient = 1;
+
+                    if (_input.IsPressed(Keys.D))
+                        _board.TargetCameraPos.X += 1;
+                    if (_input.IsPressed(Keys.A))
+                        _board.TargetCameraPos.X += -1;
+
+                    if (_input.IsPressed(Keys.W))
+                        _board.TargetCameraPos.Y += 1;
+                    if (_input.IsPressed(Keys.S))
+                        _board.TargetCameraPos.Y += -1;
+
+                    if (_input.IsPressed(Keys.Space))
+                    {
+                        if (_board.State.CurrentEntity.TurnBytesUsed > 0)
+                        {
+                            _shell.Command("tend");
+                        }
+                    }
+                }
+            }
+            else mouseStateCoefficient = 0;
+
+            _board.TargetZoom = 0.3f * Math.Min((float)_board.Camera.Dimensions.X / BoardWindow.InitialSizeX, (float)_board.Camera.Dimensions.Y / BoardWindow.InitialSizeY);
+            //if (_input.IsPressed(MouseButton.Right)) _desiredCameraPos += (_input.PreviousMouse.Position - _input.CurrentMouse.Position).ToVector2(); // do this smarterly.
+
+            float smoothness = 0.003f;
+
+            _board.Camera.Zoom += (_board.TargetZoom - _board.Camera.Zoom) * 0.1f + mouseStateCoefficient * smoothness;
+            _board.Camera.Position += (_board.TargetCameraPos - _board.Camera.Position) * 0.1f + (worldMousePos - _board.Camera.Position) * smoothness * Math.Abs(mouseStateCoefficient);
+
+            _board.Update(elapsedMilliseconds);
             _shortcutView.Update(elapsedMilliseconds);
 
             float desiredOffsetX = ComputeDesiredOffset();
@@ -120,6 +162,8 @@ namespace STOLON
         protected override void DrawContents(DrawingContext drawingContext)
         {
             _board.Draw(drawingContext);
+
+            drawingContext.RegisterDraw(_board, this.InnerBounds, this);
 
             _shortcutView.Draw(drawingContext);
         }

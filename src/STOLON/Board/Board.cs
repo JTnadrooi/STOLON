@@ -15,7 +15,7 @@ namespace STOLON
         public Matrix Transform { get; set; }
         public Vector2 Offset { get; set; } = Vector2.Zero;
 
-        public float BaseZoom => _desiredZoom;
+        public float BaseZoom => TargetZoom;
 
         private readonly ITexture2DCollection _textures;
         private readonly IFont2DCollection _fonts;
@@ -24,8 +24,8 @@ namespace STOLON
         private readonly Shell _shell;
         private readonly BoardState _state;
 
-        private float _desiredZoom;
-        private Vector2 _desiredCameraPos;
+        public float TargetZoom;
+        public Vector2 TargetCameraPos;
 
         public const int TileSize = 96;
 
@@ -39,52 +39,18 @@ namespace STOLON
             InitialState = initialState.DeepCopy();
 
             _state = initialState;
-            _desiredZoom = MathF.Max(0.45f, 4f / initialState.Dimensions.X) * 0.6f;
-            _desiredCameraPos = new Vector2(initialState.Dimensions.X / 2f, initialState.Dimensions.Y / 2f) * TileSize;
+            TargetZoom = MathF.Max(0.45f, 4f / initialState.Dimensions.X) * 0.6f;
+            TargetCameraPos = new Vector2(initialState.Dimensions.X / 2f, initialState.Dimensions.Y / 2f) * TileSize;
 
             Camera = new Camera2D()
             {
-                Position = _desiredCameraPos,
+                Position = TargetCameraPos,
                 Zoom = 1f
             };
         }
 
         public void Update(int elapsedMilliseconds)
         {
-            Vector2 worldMousePos = _input.Mouse.GetTransformedMousePosition(Transform * Camera.Transform);
-
-            int mouseStateCoefficient = _input.Mouse.GetCoefficient();
-
-            if (_input.IsPressed(Keys.LeftShift))
-            {
-                if (mouseStateCoefficient == 0) mouseStateCoefficient = 1;
-
-                if (_input.IsPressed(Keys.D))
-                    _desiredCameraPos.X += 1;
-                if (_input.IsPressed(Keys.A))
-                    _desiredCameraPos.X += -1;
-
-                if (_input.IsPressed(Keys.W))
-                    _desiredCameraPos.Y += 1;
-                if (_input.IsPressed(Keys.S))
-                    _desiredCameraPos.Y += -1;
-
-                if (_input.IsPressed(Keys.Space))
-                {
-                    if (State.CurrentEntity.TurnBytesUsed > 0)
-                    {
-                        _shell.Command("tend");
-                    }
-                }
-            }
-
-            _desiredZoom = 0.3f * Math.Min((float)Camera.Dimensions.X / BoardWindow.InitialSizeX, (float)Camera.Dimensions.Y / BoardWindow.InitialSizeY);
-            //if (_input.IsPressed(MouseButton.Right)) _desiredCameraPos += (_input.PreviousMouse.Position - _input.CurrentMouse.Position).ToVector2(); // do this smarterly.
-
-            float smoothness = 0.003f;
-            Camera.Zoom += (_desiredZoom - Camera.Zoom) * 0.1f + mouseStateCoefficient * smoothness;
-            Camera.Position += (_desiredCameraPos - Camera.Position) * 0.1f + (worldMousePos - Camera.Position) * smoothness * Math.Abs(mouseStateCoefficient);
-
             Entity currentEntity = _state.CurrentEntity; // done to prevent Move.Apply changing it
             ReadOnlySpan<IMove> availableMoves = currentEntity.GetAvailableMoves(_state);
             if (currentEntity.MoveProvider.TryGetMove(_state, availableMoves, out IMove? move))
@@ -167,8 +133,6 @@ namespace STOLON
             }
 
             drawingContext.TransformMatrix = original;
-
-            //drawingContext.RegisterDraw(this, new Rectangle());
         }
 
         public Stat[] GetStats()
