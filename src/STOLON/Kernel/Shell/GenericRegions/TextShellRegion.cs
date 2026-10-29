@@ -239,7 +239,11 @@ namespace STOLON
             get => _cursor;
             set
             {
-                if (value is null || value.Value.IsValidCursorInfo()) _cursor = value;
+                if (value is null || value.Value.IsValidCursorInfo())
+                {
+                    _cursor = value;
+                    Shell.NotifyCursorChanged(this, _cursor.HasValue);
+                }
                 else if (_hasInputLine && value.Value.IsPostText) throw new InvalidOperationException($"Cursor cannot be placed post text if '{nameof(_hasInputLine)}' is true.");
                 else throw new InvalidOperationException($"Cursor cannot be placed at '{value}'.");
             }

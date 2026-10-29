@@ -25,12 +25,28 @@ namespace STOLON
         private int _scrollAmount;
         private int _maxScrollAmount;
 
-        private TextPosition? _cursor; // null when out of bounds of any region.
+        private TextShellRegion? _typingRegion;
 
         public bool HasInputLine
         {
             get => EnsureLastRegionIsTextRegion().HasInputLine;
             set => EnsureLastRegionIsTextRegion().HasInputLine = value;
+        }
+
+        /// <summary>
+        /// Gets whether the user is currently typing on a <see cref="TextShellRegion"/>.
+        /// </summary>
+        public bool IsTyping => _typingRegion is not null;
+
+        /// <summary>
+        /// Called by a <see cref="TextShellRegion"/> whenever its <see cref="TextShellRegion.Cursor"/> changes.
+        /// </summary>
+        internal void NotifyCursorChanged(TextShellRegion region, bool hasCursor)
+        {
+            if (hasCursor)
+                _typingRegion = region;
+            else if (ReferenceEquals(_typingRegion, region))
+                _typingRegion = null;
         }
 
         public Font2D Font { get; }
