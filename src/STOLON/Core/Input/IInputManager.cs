@@ -5,7 +5,6 @@ namespace STOLON
     {
         KeyboardInfo Keyboard { get; }
         MouseInfo Mouse { get; }
-        IDrawable? MouseOn { get; }
 
         bool IsClicked(Keys key);
         bool IsClicked(MouseButton button);
@@ -15,8 +14,10 @@ namespace STOLON
         void PostUpdate(int elapsedMilliseconds);
         bool IsMouseOn<TElement>(TElement element) where TElement : class, IDrawable;
         bool IsMouseOn<TElement>() where TElement : class, IDrawable;
+        public bool IsMouseOnExact<TElement>() where TElement : class, IDrawable;
+        public bool IsMouseOnExact<TElement>(TElement element) where TElement : class, IDrawable;
 
         [Obsolete] // Use the RegisterDraw() on DrawingContext instead.
-        void RegisterDraw<TElement>(TElement element, in Rectangle hitbox) where TElement : class, IDrawable;
+        void RegisterDraw<TElement>(TElement element, in Rectangle hitbox, IDrawable? parent = null) where TElement : class, IDrawable;
     }
 }

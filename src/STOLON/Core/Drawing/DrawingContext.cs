@@ -429,10 +429,10 @@ namespace STOLON
             RegisterDraw(element, TransformRectangle(hitbox, transform));
         }
 
-        public void RegisterDraw<TElement>(TElement element, Rectangle screenHitbox) where TElement : class, IDrawable
+        public void RegisterDraw<TElement>(TElement element, Rectangle screenHitbox, IDrawable? parent = null) where TElement : class, IDrawable
         {
 #pragma warning disable CS0612 
-            _input.RegisterDraw(element, screenHitbox);
+            _input.RegisterDraw(element, screenHitbox, parent);
 #pragma warning restore CS0612
         }
 

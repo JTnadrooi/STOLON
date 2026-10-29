@@ -18,6 +18,12 @@ namespace STOLON
         public bool TryGetMove(BoardState state, ReadOnlySpan<IMove> availableMoves, [NotNullWhen(true)] out IMove? pickedMove)
         {
             BoardWindow window = (BoardWindow)_kernel.Windows.First(w => w is BoardWindow);
+            if (!_input.IsMouseOn<Board>())
+            {
+                pickedMove = null;
+                return false;
+            }
+
             Board board = window.Board;
             Vector2 worldMousePos = _input.Mouse.GetTransformedMousePosition(window.Transform * board.Camera.Transform);
 

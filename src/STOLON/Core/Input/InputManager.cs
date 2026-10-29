@@ -15,16 +15,17 @@ namespace STOLON
     [Dependency(ServiceLifetime.Singleton)]
     public sealed class InputManager : IInputManager
     {
-        private readonly record struct DrawableHitboxInfo(IDrawable Drawn, in Rectangle Hitbox);
+        private readonly record struct DrawableHitboxInfo(IDrawable Target, in Rectangle Hitbox, IDrawable? Parent);
 
         public KeyboardInfo Keyboard { get; }
         public MouseInfo Mouse { get; }
 
-        public IDrawable? MouseOn => _mouseFocus;
+        public IDrawable? MouseOn => _hovered;
 
-        private readonly List<DrawableHitboxInfo> _drawnDrawables;
-        private DrawableHitboxInfo[] _lastFrameDrawables;
-        private IDrawable? _mouseFocus;
+        private readonly List<DrawableHitboxInfo> _frameHitboxes;
+        private DrawableHitboxInfo[] _hitboxSnapshot;
+        private IDrawable? _hovered;
+        private readonly List<IDrawable> _hoveredAncestors;
 
         private const int MaxDrawables = 128;
 
@@ -33,31 +34,32 @@ namespace STOLON
             Keyboard = new KeyboardInfo();
             Mouse = new MouseInfo(drawingContext);
 
-            _drawnDrawables = new List<DrawableHitboxInfo>(64);
-            _lastFrameDrawables = Array.Empty<DrawableHitboxInfo>();
+            _frameHitboxes = new List<DrawableHitboxInfo>(64);
+            _hitboxSnapshot = Array.Empty<DrawableHitboxInfo>();
+            _hoveredAncestors = new List<IDrawable>();
         }
 
         public void Update(int elapsedMilliseconds)
         {
-            if (_drawnDrawables.Count > 0)
+            if (_frameHitboxes.Count > 0)
             {
-                if (_lastFrameDrawables.Length < _drawnDrawables.Count)
+                if (_hitboxSnapshot.Length < _frameHitboxes.Count)
                 {
-                    if (_drawnDrawables.Count < MaxDrawables)
-                        _lastFrameDrawables = new DrawableHitboxInfo[_drawnDrawables.Count];
+                    if (_frameHitboxes.Count < MaxDrawables)
+                        _hitboxSnapshot = new DrawableHitboxInfo[_frameHitboxes.Count];
                     else throw new InvalidOperationException($"Cannot have more than {MaxDrawables} IDrawable's registered in one frame.");
                 }
 
-                for (int i = 0, j = _drawnDrawables.Count - 1; i < _drawnDrawables.Count; i++, j--)
+                for (int i = 0, j = _frameHitboxes.Count - 1; i < _frameHitboxes.Count; i++, j--)
                 {
-                    _lastFrameDrawables[i] = _drawnDrawables[j];
+                    _hitboxSnapshot[i] = _frameHitboxes[j];
                 }
 
-                _drawnDrawables.Clear();
+                _frameHitboxes.Clear();
             }
             else
             {
-                _lastFrameDrawables = Array.Empty<DrawableHitboxInfo>();
+                _hitboxSnapshot = Array.Empty<DrawableHitboxInfo>();
             }
 
             Keyboard.Update(elapsedMilliseconds);
@@ -68,18 +70,49 @@ namespace STOLON
         {
             Mouse.CollapseCursor();
 
-            _mouseFocus = null;
+            _hovered = null;
+            _hoveredAncestors.Clear();
 
-            for (int i = 0; i < _lastFrameDrawables.Length; i++)
+            for (int i = 0; i < _hitboxSnapshot.Length; i++)
             {
-                ref readonly DrawableHitboxInfo item = ref _lastFrameDrawables[i];
+                ref readonly DrawableHitboxInfo item = ref _hitboxSnapshot[i];
 
                 if (item.Hitbox.Contains(Mouse.Position))
                 {
-                    _mouseFocus = item.Drawn;
+                    _hovered = item.Target;
+                    BuildAncestorChain(item);
                     break;
                 }
             }
+        }
+
+        private void BuildAncestorChain(in DrawableHitboxInfo hitInfo)
+        {
+            IDrawable? parent = hitInfo.Parent;
+
+            while (parent is not null && _hoveredAncestors.Count < MaxDrawables)
+            {
+                for (int i = 0; i < _hoveredAncestors.Count; i++)
+                {
+                    if (ReferenceEquals(_hoveredAncestors[i], parent))
+                        return;
+                }
+
+                _hoveredAncestors.Add(parent);
+                parent = ResolveParent(parent);
+            }
+        }
+
+        private IDrawable? ResolveParent(IDrawable element)
+        {
+            for (int i = 0; i < _hitboxSnapshot.Length; i++)
+            {
+                ref readonly DrawableHitboxInfo item = ref _hitboxSnapshot[i];
+                if (ReferenceEquals(item.Target, element))
+                    return item.Parent;
+            }
+
+            return null;
         }
 
         public bool IsPressed(MouseButton button) => Mouse.IsPressed(button);
@@ -88,24 +121,43 @@ namespace STOLON
         public bool IsClicked(MouseButton button) => Mouse.IsClicked(button);
         public bool IsClicked(Keys key) => Keyboard.IsClicked(key);
 
-        public void RegisterDraw<TElement>(TElement element, in Rectangle hitbox) where TElement : class, IDrawable
+        public void RegisterDraw<TElement>(TElement element, in Rectangle hitbox, IDrawable? parent) where TElement : class, IDrawable
         {
-            _drawnDrawables.Add(new DrawableHitboxInfo(element, hitbox));
+            _frameHitboxes.Add(new DrawableHitboxInfo(element, hitbox, parent));
         }
 
         public bool IsMouseOn<TElement>() where TElement : class, IDrawable
         {
-            return _mouseFocus is TElement;
+            if (IsMouseOnExact<TElement>()) return true;
+
+            for (int i = 0; i < _hoveredAncestors.Count; i++)
+            {
+                if (_hoveredAncestors[i] is TElement) return true;
+            }
+
+            return false;
         }
 
         public bool IsMouseOn<TElement>(TElement element) where TElement : class, IDrawable
         {
-            return ReferenceEquals(element, _mouseFocus);
+            if (IsMouseOnExact(element)) return true;
+
+            for (int i = 0; i < _hoveredAncestors.Count; i++)
+            {
+                if (ReferenceEquals(_hoveredAncestors[i], element)) return true;
+            }
+
+            return false;
         }
 
-        public bool IsMouseOn<TElement>(Func<TElement, bool> predicate) where TElement : class, IDrawable
+        public bool IsMouseOnExact<TElement>() where TElement : class, IDrawable
         {
-            return IsMouseOn<TElement>() && predicate.Invoke((TElement)_mouseFocus!);
+            return _hovered is TElement;
+        }
+
+        public bool IsMouseOnExact<TElement>(TElement element) where TElement : class, IDrawable
+        {
+            return ReferenceEquals(element, _hovered);
         }
     }
 }
