@@ -38,12 +38,15 @@ namespace STOLON
 
         public BorderScalingStyle ScalingStyle { get; }
 
-        public const int RegionSize = 16;
+        /// <summary>
+        /// Gets the size (in pixels) of each of the nine border regions (corners, edges and center), derived from the source texture dimensions.
+        /// </summary>
+        public int RegionSize { get; }
 
         /// <summary>
         /// Initializes a new instance of the <see cref="Border"/> class using the same border thickness on all sides.
         /// </summary>
-        /// <param name="source">The <see cref="Texture2D"/> containing the graphics for the border.</param>
+        /// <param name="source">The <see cref="Texture2D"/> containing the graphics for the border. Its dimensions must be square and divisible by 3.</param>
         /// <param name="borderThickness">The thickness to apply to all four sides of the border. Border thickness is the difference between the outer edge of the border texture and the inside.</param>
         /// <param name="scalingStyle">The scaling style to use when rendering the border.</param>
         public Border(Texture2D source, int borderThickness, BorderScalingStyle scalingStyle = BorderScalingStyle.Stretch)
@@ -51,10 +54,17 @@ namespace STOLON
 
         public Border(Texture2D source, int borderThicknessUp, int borderThicknessLeft, int borderThicknessDown, int borderThicknessRight, BorderScalingStyle scalingStyle = BorderScalingStyle.Stretch)
         {
+            if (source == null) throw new ArgumentNullException(nameof(source));
+
+            if (source.Width != source.Height)
+                throw new InvalidOperationException($"Cannot create border from non-square texture; '{source.Width}x{source.Height}'.");
+
+            if (source.Width < 3 || source.Width % 3 != 0)
+                throw new InvalidOperationException($"Cannot create border from texture with invalid size; '{source.Width}' is not divisible by 3.");
+
             Source = source;
 
-            if (source.Width != 48) throw new InvalidOperationException($"Cannot create border from texture with invalid width; '{source.Width}' is not equal to 48.");
-            if (source.Height != 48) throw new InvalidOperationException($"Cannot create border from texture with invalid height; '{source.Height}' is not equal to 48.");
+            RegionSize = source.Width / 3;
 
             Texture2DAtlas atlas = Texture2DAtlas.Create(source.Name + "_border", source, RegionSize, RegionSize);
 
@@ -90,26 +100,32 @@ namespace STOLON
         {
             if (border.ScalingStyle == BorderScalingStyle.Repeat) throw new NotImplementedException();
 
-            int cornerTopY = innerBounds.Y + innerBounds.Height - Border.RegionSize + border.PaddingTop;
+            int cornerTopY = innerBounds.Y + innerBounds.Height - border.RegionSize + border.PaddingTop;
             int cornerBottomY = innerBounds.Y - border.PaddingBottom;
 
-            int borderOffsetX = innerBounds.X + Border.RegionSize - border.PaddingLeft;
-            int borderOffsetY = innerBounds.Y + Border.RegionSize - border.PaddingBottom;
+            int borderOffsetX = innerBounds.X + border.RegionSize - border.PaddingLeft;
+            int borderOffsetY = innerBounds.Y + border.RegionSize - border.PaddingBottom;
 
-            float borderXStretch = (innerBounds.Width - Border.RegionSize * 2 + border.PaddingLeft + border.PaddingRight) / (float)Border.RegionSize;
-            float borderYStretch = (innerBounds.Height - Border.RegionSize * 2 + border.PaddingTop + border.PaddingBottom) / (float)Border.RegionSize;
+            float borderXStretch = (innerBounds.Width - border.RegionSize * 2 + border.PaddingLeft + border.PaddingRight) / (float)border.RegionSize;
+            float borderYStretch = (innerBounds.Height - border.RegionSize * 2 + border.PaddingTop + border.PaddingBottom) / (float)border.RegionSize;
+
+            // a negative stretch would flip the edge regions
+            if (borderXStretch < 0 || borderYStretch < 0)
+                throw new InvalidOperationException(
+                    $"Inner bounds '{innerBounds}' are too small to draw the border. " +
+                    $"Consider using a texture with smaller regions or reducing the padding.");
 
             drawingContext.Draw(border.TopLeft,
                 new Vector2(innerBounds.X - border.PaddingLeft, cornerTopY));
 
             drawingContext.Draw(border.TopRight,
-                new Vector2(innerBounds.X + innerBounds.Width - Border.RegionSize + border.PaddingRight, cornerTopY));
+                new Vector2(innerBounds.X + innerBounds.Width - border.RegionSize + border.PaddingRight, cornerTopY));
 
             drawingContext.Draw(border.BottomLeft,
                 new Vector2(innerBounds.X - border.PaddingLeft, cornerBottomY));
 
             drawingContext.Draw(border.BottomRight,
-                new Vector2(innerBounds.X + innerBounds.Width - Border.RegionSize + border.PaddingRight, cornerBottomY));
+                new Vector2(innerBounds.X + innerBounds.Width - border.RegionSize + border.PaddingRight, cornerBottomY));
 
             // border drawing ensues
 
@@ -123,7 +139,7 @@ namespace STOLON
                 new Vector2(innerBounds.X - border.PaddingLeft, borderOffsetY), scale: new Vector2(1, borderYStretch), color: color);
 
             drawingContext.Draw(border.Right,
-                new Vector2(innerBounds.X + innerBounds.Width - Border.RegionSize + border.PaddingRight, borderOffsetY), scale: new Vector2(1, borderYStretch), color: color);
+                new Vector2(innerBounds.X + innerBounds.Width - border.RegionSize + border.PaddingRight, borderOffsetY), scale: new Vector2(1, borderYStretch), color: color);
         }
 
         public static void DrawBorderInside(this DrawingContext drawingContext, Border border, Rectangle outerBounds, Color? color = null)
