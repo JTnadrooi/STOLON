@@ -21,16 +21,12 @@ namespace STOLON
             private const int EndTurnHeight = 16;
             private const int EndTurnMarginBottom = 8;
 
-            private const int WiggleDurationMs = 450;
-            private const float WiggleAmplitude = 5f;
-            private const float WiggleAngularFrequency = 0.025f;
-
             private readonly BoardWindow _window;
             private StatsView _stats;
             private bool _endTurnHovered;
             private string _endTurnButtonText;
             private Vector2 _endTurnButtonTextPos;
-            private float _wiggleTimeRemaining;
+            private readonly WiggleController _wiggleController = new WiggleController();
 
             public ShortcutView(BoardWindow window)
             {
@@ -41,15 +37,7 @@ namespace STOLON
 
             private Rectangle GetEndTurnBounds()
             {
-                float offsetX = 0f;
-                if (_wiggleTimeRemaining > 0f)
-                {
-                    // Time since the wiggle started.
-                    float elapsed = WiggleDurationMs - _wiggleTimeRemaining;
-                    // Linear envelope so it settles back to center exactly when the timer ends.
-                    float decay = _wiggleTimeRemaining / WiggleDurationMs;
-                    offsetX = MathF.Sin(elapsed * WiggleAngularFrequency) * WiggleAmplitude * decay;
-                }
+                float offsetX = _wiggleController.Offset;
 
                 return new Rectangle(
                     (int)(_bounds.X + (_bounds.Width - EndTurnWidth) / 2 + offsetX),
@@ -60,8 +48,7 @@ namespace STOLON
 
             public void Update(int elapsedMilliseconds)
             {
-                if (_wiggleTimeRemaining > 0f)
-                    _wiggleTimeRemaining = MathF.Max(0f, _wiggleTimeRemaining - elapsedMilliseconds);
+                _wiggleController.Update(elapsedMilliseconds);
 
                 Rectangle boardBounds = _window._board.GetScreenBoardBounds();
                 _bounds = new Rectangle(Math.Min(boardBounds.X - BoundsMargin - MaxWidth, -2), BoundsMargin, MaxWidth, _window.InnerBounds.Height - BoundsMargin * 2);
@@ -108,7 +95,7 @@ namespace STOLON
 
             public void InvalidMove()
             {
-                _wiggleTimeRemaining = WiggleDurationMs;
+                _wiggleController.Trigger();
             }
         }
 
