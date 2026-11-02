@@ -71,32 +71,5 @@ namespace STOLON
         }
 
         public override int GetHashCode() => Position.GetHashCode();
-
-        public static Tile[,] GetTiles(Point dimensions, bool random = false)
-        {
-            Tile[,] tiles = new Tile[dimensions.X, dimensions.Y];
-            Random rnd = new Random();
-
-            for (int x = 0; x < dimensions.X; x++)
-            {
-                for (int y = 0; y < dimensions.Y; y++)
-                {
-                    TileAttributes attributes = TileAttributes.Default;
-
-                    if (y >= (int)(dimensions.Y / 2))
-                    {
-                        if (y >= dimensions.Y / 2)
-                        {
-                            attributes &= ~TileAttributes.GravDown;
-                            attributes |= TileAttributes.GravUp;
-                        }
-                    }
-
-                    tiles[x, y] = new Tile(new Point(x, y), attributes);
-                }
-            }
-
-            return tiles;
-        }
     }
 }
