@@ -33,7 +33,7 @@
             return new Stat(label, isReady ? "READY" : "NOT READY");
         }
 
-        public static Stat GetDivStat(int length = 3)
+        public static Stat GetDivStat(int length = 5)
         {
             return new Stat(new string('-', length), string.Empty);
         }

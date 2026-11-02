@@ -146,9 +146,9 @@ namespace STOLON
                 cycleIndexStat,
                 turnIndexStat,
                 Stat.GetDivStat(5),
-                Stat.GetTitleStat("Cycle Info"),
-                new Stat("Moves left", 0),
-                new Stat("Abilities left", 0),
+                //Stat.GetTitleStat("Cycle Info \\/\\/"),
+                //new Stat("Bytes used", 0),
+                //new Stat("Abilities left", 0),
             ];
         }
 

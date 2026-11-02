@@ -16,13 +16,31 @@ namespace STOLON
             public Rectangle _bounds;
             public const int BoundsMargin = 16;
             public const int MaxWidth = 96;
+
+            private const int EndTurnWidth = 64;
+            private const int EndTurnHeight = 16;
+            private const int EndTurnMarginBottom = 16;
+
             private readonly BoardWindow _window;
             private StatsView _stats;
+            private bool _endTurnHovered;
+            private string _endTurnButtonText;
+            private Vector2 _endTurnButtonTextPos;
 
             public ShortcutView(BoardWindow window)
             {
                 _window = window;
                 _stats = new StatsView(window._fonts.Medium);
+                _endTurnButtonText = string.Empty;
+            }
+
+            private Rectangle GetEndTurnBounds()
+            {
+                return new Rectangle(
+                    _bounds.X + (_bounds.Width - EndTurnWidth) / 2,
+                    _bounds.Y + EndTurnMarginBottom,   // near the (visual) bottom
+                    EndTurnWidth,
+                    EndTurnHeight);
             }
 
             public void Update(int elapsedMilliseconds)
@@ -31,9 +49,21 @@ namespace STOLON
                 _bounds = new Rectangle(Math.Min(boardBounds.X - BoundsMargin - MaxWidth, -2), BoundsMargin, MaxWidth, _window.InnerBounds.Height - BoundsMargin * 2);
 
                 _stats.SetStats(_window._board.GetStats());
-                _stats.Position = _bounds.Location.ToVector2() + new Vector2(2, 0);
-                _stats.Size = _bounds.Size - new Point(0, 2);
+                _stats.Position = _bounds.Location.ToVector2() + new Vector2(2, EndTurnMarginBottom + EndTurnHeight + 2);
+                _stats.Size = new Point(_bounds.Width - 2, _bounds.Height - EndTurnMarginBottom - EndTurnHeight - 4);
                 _stats.Update(elapsedMilliseconds);
+
+                Rectangle endTurnBounds = GetEndTurnBounds();
+                Vector2 windowMouse = _window._input.Mouse.GetTransformedMousePosition(_window.Transform);
+                _endTurnHovered = endTurnBounds.Contains(windowMouse.ToPoint());
+                _endTurnButtonText = _endTurnHovered ? "> End turn <" : "End turn";
+
+                Vector2 textSize = _window._fonts.Medium.FastMeasure(_endTurnButtonText);
+                _endTurnButtonTextPos = Centering.Center(textSize.ToPoint(), endTurnBounds);
+                NumberHelper.OnPixel(ref _endTurnButtonTextPos);
+
+                if (_endTurnHovered && _window._input.Mouse.IsClicked(MouseButton.Left) && _window._board.State.CurrentEntity.TurnBytesUsed > 0)
+                    _window._shell.Command("tend");
             }
 
             public void Draw(DrawingContext drawingContext)
@@ -41,7 +71,14 @@ namespace STOLON
                 drawingContext.DrawFilledRoundedRectangle(_bounds, insideColor: Color.Black);
                 _stats.Draw(drawingContext);
 
-                //drawingContext.RegisterDraw(this, _bounds);
+                Rectangle endTurnBounds = GetEndTurnBounds();
+                drawingContext.DrawFilledRoundedRectangle(endTurnBounds, Color.White,
+                    insideColor: _endTurnHovered ? Color.White : Color.Black);
+
+                drawingContext.DrawString(_window._fonts.Medium, _endTurnButtonText, _endTurnButtonTextPos,
+                    color: _endTurnHovered ? Color.Black : Color.White);
+
+                drawingContext.RegisterDraw(this, _bounds, _window);
             }
         }
 
