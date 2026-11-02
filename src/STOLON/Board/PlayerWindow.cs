@@ -12,7 +12,7 @@ namespace STOLON
 {
     public class PlayerWindow : Window
     {
-        private enum WindowTab
+        public enum WindowTab
         {
             Profile,
             Stats,
@@ -21,14 +21,14 @@ namespace STOLON
         private readonly Board _board;
         private readonly IInputManager _input;
         private readonly IFont2DCollection _fonts;
-        private readonly Entity _entity;
+        public Entity Entity { get; }
 
         private readonly ITexture2DCollection _textures;
 
         public const int Size = 128;
         public const int CornerBlocksOrderContainerColumnCount = 2;
 
-        private WindowTab _currentTab;
+        public WindowTab CurrentTab { get; set; }
         private StatsView _statsView;
         private int _lastStatsUpdateMoveIndex;
 
@@ -38,7 +38,7 @@ namespace STOLON
         {
             _board = board;
             _input = deps.Input;
-            _entity = entity;
+            Entity = entity;
             _textures = deps.Textures;
             _fonts = deps.Fonts;
 
@@ -73,10 +73,10 @@ namespace STOLON
             _butterflyButton.Transform = Transform;
             _butterflyButton.Update(elapsedMilliseconds);
 
-            int playerIndex = _board.State.GetPlayerIndex(_entity);
+            int playerIndex = _board.State.GetPlayerIndex(Entity);
 
-            Name = _entity.Definition.Name + $" (Player {playerIndex + 1};{Board.GetPlayerSymbol(playerIndex)})";
-            if (_board.State.CurrentEntity == _entity)
+            Name = Entity.Definition.Name + $" (Player {playerIndex + 1};{Board.GetPlayerSymbol(playerIndex)})";
+            if (_board.State.CurrentEntity == Entity)
             {
                 Name += " (Current)";
             }
@@ -84,16 +84,16 @@ namespace STOLON
             if (_board.State.CurrentMoveIndex != _lastStatsUpdateMoveIndex) // need to update stats
             {
                 //Console.WriteLine("Updating stats (for entity)");
-                _statsView.SetStats(_entity.GetStats(_board.State));
+                _statsView.SetStats(Entity.GetStats(_board.State));
 
                 _lastStatsUpdateMoveIndex = _board.State.CurrentMoveIndex;
             }
 
             if (_butterflyButton.IsLeftClicked || _butterflyButton.IsRightClicked)
             {
-                _currentTab = _currentTab == WindowTab.Profile ? WindowTab.Stats : WindowTab.Profile;
+                CurrentTab = CurrentTab == WindowTab.Profile ? WindowTab.Stats : WindowTab.Profile;
             }
-            _butterflyButton.Text = _currentTab switch
+            _butterflyButton.Text = CurrentTab switch
             {
                 WindowTab.Profile => "E", // entity
                 WindowTab.Stats => "S",
@@ -107,10 +107,10 @@ namespace STOLON
 
         protected override void DrawContents(DrawingContext drawingContext)
         {
-            switch (_currentTab)
+            switch (CurrentTab)
             {
                 case WindowTab.Profile:
-                    drawingContext.Draw(_entity.Definition.Mipmaps[128], Vector2.Zero);
+                    drawingContext.Draw(Entity.Definition.Mipmaps[128], Vector2.Zero);
                     break;
                 case WindowTab.Stats:
                     _statsView.Draw(drawingContext);

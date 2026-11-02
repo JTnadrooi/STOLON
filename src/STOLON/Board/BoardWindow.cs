@@ -17,15 +17,20 @@ namespace STOLON
             public const int BoundsMargin = 16;
             public const int MaxWidth = 96;
 
-            private const int EndTurnWidth = 64;
+            private const int EndTurnWidth = 80;
             private const int EndTurnHeight = 16;
-            private const int EndTurnMarginBottom = 16;
+            private const int EndTurnMarginBottom = 8;
+
+            private const int WiggleDurationMs = 450;
+            private const float WiggleAmplitude = 5f;
+            private const float WiggleAngularFrequency = 0.025f;
 
             private readonly BoardWindow _window;
             private StatsView _stats;
             private bool _endTurnHovered;
             private string _endTurnButtonText;
             private Vector2 _endTurnButtonTextPos;
+            private float _wiggleTimeRemaining;
 
             public ShortcutView(BoardWindow window)
             {
@@ -36,8 +41,18 @@ namespace STOLON
 
             private Rectangle GetEndTurnBounds()
             {
+                float offsetX = 0f;
+                if (_wiggleTimeRemaining > 0f)
+                {
+                    // Time since the wiggle started.
+                    float elapsed = WiggleDurationMs - _wiggleTimeRemaining;
+                    // Linear envelope so it settles back to center exactly when the timer ends.
+                    float decay = _wiggleTimeRemaining / WiggleDurationMs;
+                    offsetX = MathF.Sin(elapsed * WiggleAngularFrequency) * WiggleAmplitude * decay;
+                }
+
                 return new Rectangle(
-                    _bounds.X + (_bounds.Width - EndTurnWidth) / 2,
+                    (int)(_bounds.X + (_bounds.Width - EndTurnWidth) / 2 + offsetX),
                     _bounds.Y + EndTurnMarginBottom,   // near the (visual) bottom
                     EndTurnWidth,
                     EndTurnHeight);
@@ -45,6 +60,9 @@ namespace STOLON
 
             public void Update(int elapsedMilliseconds)
             {
+                if (_wiggleTimeRemaining > 0f)
+                    _wiggleTimeRemaining = MathF.Max(0f, _wiggleTimeRemaining - elapsedMilliseconds);
+
                 Rectangle boardBounds = _window._board.GetScreenBoardBounds();
                 _bounds = new Rectangle(Math.Min(boardBounds.X - BoundsMargin - MaxWidth, -2), BoundsMargin, MaxWidth, _window.InnerBounds.Height - BoundsMargin * 2);
 
@@ -62,8 +80,11 @@ namespace STOLON
                 _endTurnButtonTextPos = Centering.Center(textSize.ToPoint(), endTurnBounds);
                 NumberHelper.OnPixel(ref _endTurnButtonTextPos);
 
-                if (_endTurnHovered && _window._input.Mouse.IsClicked(MouseButton.Left) && _window._board.State.CurrentEntity.TurnBytesUsed > 0)
-                    _window._shell.Command("tend");
+                if (_endTurnHovered && _window._input.Mouse.IsClicked(MouseButton.Left))
+                {
+                    if (_window._board.State.CurrentEntity.TurnBytesUsed > 0)
+                        _window._shell.Command("tend");
+                }
             }
 
             public void Draw(DrawingContext drawingContext)
@@ -78,7 +99,16 @@ namespace STOLON
                 drawingContext.DrawString(_window._fonts.Medium, _endTurnButtonText, _endTurnButtonTextPos,
                     color: _endTurnHovered ? Color.Black : Color.White);
 
-                drawingContext.RegisterDraw(this, _bounds, _window);
+                Rectangle screenDrawBounds = _bounds;
+                screenDrawBounds.X += _window.InnerBounds.X;
+                screenDrawBounds.Y += _window.InnerBounds.Y;
+
+                drawingContext.RegisterDraw(this, screenDrawBounds, _window);
+            }
+
+            public void InvalidMove()
+            {
+                _wiggleTimeRemaining = WiggleDurationMs;
             }
         }
 
@@ -185,7 +215,42 @@ namespace STOLON
             _board.Camera.Zoom += (_board.TargetZoom - _board.Camera.Zoom) * 0.1f + mouseStateCoefficient * smoothness;
             _board.Camera.Position += (_board.TargetCameraPos - _board.Camera.Position) * 0.1f + (worldMousePos - _board.Camera.Position) * smoothness * Math.Abs(mouseStateCoefficient);
 
-            _board.Update(elapsedMilliseconds);
+            Entity currentEntity = Board.State.CurrentEntity; // done to prevent Move.Apply changing it
+            ReadOnlySpan<IMove> availableMoves = currentEntity.GetAvailableMoves(Board.State);
+            if (currentEntity.MoveProvider.TryGetMove(Board.State, availableMoves, out IMove? move))
+            {
+                if (currentEntity.MoveProvider is UserMoveProvider)
+                {
+                    string? moveCommand = move.GetCommand();
+                    _shell.Command(moveCommand);
+                }
+                else
+                {
+                    move.ApplyAndOnMove(Board.State, currentEntity);
+                }
+
+                if (currentEntity.HasWon(Board.State))
+                {
+                    _shell.WriteLine("Winner!");
+                }
+            }
+            else if (currentEntity.MoveProvider is UserMoveProvider)
+            {
+                if (_input.Mouse.IsClicked(MouseButton.Left))
+                {
+                    if (_input.IsMouseOn<Board>())
+                        _shortcutView.InvalidMove();
+                }
+                if (_input.Mouse.IsClicked(MouseButton.Right))
+                {
+                    if (_input.IsMouseOn<Board>())
+                        _shortcutView.InvalidMove();
+
+                    PlayerWindow currentPlayerWindow = ((PlayerWindow)ChildWindows.First(w => w is PlayerWindow playerWindow && playerWindow.Entity == currentEntity));
+                    currentPlayerWindow.CurrentTab = PlayerWindow.WindowTab.Stats;
+                    currentPlayerWindow.Focus();
+                }
+            }
             _shortcutView.Update(elapsedMilliseconds);
 
             float desiredOffsetX = ComputeDesiredOffset();

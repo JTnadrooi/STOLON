@@ -451,6 +451,12 @@ namespace STOLON
             return screenPosition - InnerBounds.Location.ToVector2();
         }
 
+        protected Vector2 LocalToScreen(Point screenPosition) => LocalToScreen(screenPosition.ToVector2());
+        protected Vector2 LocalToScreen(Vector2 screenPosition)
+        {
+            return screenPosition + InnerBounds.Location.ToVector2();
+        }
+
         private Rectangle GetMaybeButtonBounds()
         {
             int mbbWidth = _orderedButtons.Length * (WindowButton.Size + ButtonSpacing) + ButtonSpacing;

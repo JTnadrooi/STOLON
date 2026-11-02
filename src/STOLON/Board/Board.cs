@@ -51,25 +51,7 @@ namespace STOLON
 
         public void Update(int elapsedMilliseconds)
         {
-            Entity currentEntity = _state.CurrentEntity; // done to prevent Move.Apply changing it
-            ReadOnlySpan<IMove> availableMoves = currentEntity.GetAvailableMoves(_state);
-            if (currentEntity.MoveProvider.TryGetMove(_state, availableMoves, out IMove? move))
-            {
-                if (currentEntity.MoveProvider is UserMoveProvider)
-                {
-                    string? moveCommand = move.GetCommand();
-                    _shell.Command(moveCommand);
-                }
-                else
-                {
-                    move.ApplyAndOnMove(_state, currentEntity);
-                }
 
-                if (currentEntity.HasWon(_state))
-                {
-                    _shell.WriteLine("Winner!");
-                }
-            }
         }
 
         public void Draw(DrawingContext drawingContext)
