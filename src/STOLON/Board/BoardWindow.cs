@@ -236,6 +236,7 @@ namespace STOLON
                     PlayerWindow currentPlayerWindow = ((PlayerWindow)ChildWindows.First(w => w is PlayerWindow playerWindow && playerWindow.Entity == currentEntity));
                     currentPlayerWindow.CurrentTab = PlayerWindow.WindowTab.Stats;
                     currentPlayerWindow.Focus();
+                    currentPlayerWindow.Wiggle();
                 }
             }
             _shortcutView.Update(elapsedMilliseconds);

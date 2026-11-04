@@ -251,6 +251,7 @@ namespace STOLON
                 () => OuterBounds,
                 v => OuterBounds = v,
                 () => Focus()));
+            Controllers.Add("wiggle", new WiggleController());
 
             IsDraggable = true;
             IsResizable = true; // temp.
@@ -277,6 +278,8 @@ namespace STOLON
         {
             Status = status;
         }
+
+        public void Wiggle() => ((WiggleController)Controllers["wiggle"]).Trigger();
 
         public void Resize(Sides sides, int newSize)
         {
@@ -522,8 +525,10 @@ namespace STOLON
 
         public void Update(int elapsedMilliseconds)
         {
-            bool foundButton = false; // it should not be possible to click two buttons at once anyways.
+            bool foundButton = false; // it should not be possible to click two buttons at once anyways
             bool isMouseOnThis = _input.IsMouseOn(this);
+
+            Position += new Vector2(((WiggleController)Controllers["wiggle"]).OnPixelDelta, 0f);
 
             Controllers.Update(elapsedMilliseconds);
 

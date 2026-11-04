@@ -14,6 +14,8 @@ namespace STOLON
         public float AngularFrequency { get; init; } = 0.025f;
 
         private float _timeRemaining;
+        private float _lastOffset;
+        private int _lastPixelOffset;
 
         public bool IsActive => _timeRemaining > 0f;
 
@@ -28,12 +30,32 @@ namespace STOLON
             }
         }
 
+        /// <summary>
+        /// Change in <see cref="Offset"/> since the previous <see cref="Update"/> call.
+        /// </summary>
+        public float Delta { get; private set; }
+
+        /// <summary>
+        /// Change in <see cref="Offset"/> since the previous <see cref="Update"/> call.
+        /// Used for to guarantee same end- as start- spot for onpixel graphics.
+        /// </summary>
+        public int OnPixelDelta { get; private set; }
+
         public void Trigger() => _timeRemaining = DurationMs;
 
         public void Update(int elapsedMilliseconds)
         {
             if (_timeRemaining > 0f)
                 _timeRemaining = MathF.Max(0f, _timeRemaining - elapsedMilliseconds);
+
+            float current = Offset;
+
+            Delta = current - _lastOffset;
+            _lastOffset = current;
+
+            int currentPixel = (int)MathF.Round(current);
+            OnPixelDelta = currentPixel - _lastPixelOffset;
+            _lastPixelOffset = currentPixel;
         }
     }
 }
