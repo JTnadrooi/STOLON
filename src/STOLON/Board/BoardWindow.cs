@@ -109,10 +109,11 @@ namespace STOLON
         public const int InitialSizeX = 352;
         public const int InitialSizeY = 256;
 
-        private ShortcutView _shortcutView;
+        private ShortcutView _shortcuts;
 
         private readonly Board _board;
         public Board Board => _board;
+        public ShortcutView Shortcuts => _shortcuts;
 
         public BoardWindow(
             WindowDependencies deps,
@@ -129,7 +130,7 @@ namespace STOLON
 
             _board = new Board(deps.Textures, deps.Fonts, deps.Input, logger, shell, address.GetInitialState(player1, player2));
             _board.Camera.ScreenOffset = new Vector2(ComputeDesiredOffset(), 0); // 50
-            _shortcutView = new ShortcutView(this);
+            _shortcuts = new ShortcutView(this);
             _shell = shell;
 
             IsSingleInstance = true;
@@ -151,7 +152,7 @@ namespace STOLON
             if (InnerBounds.Width > 500)
                 return 0;
 
-            float boardLeftNoOffset = _board.Camera.ScreenSize.X / 2 - _board.Camera.Position.X * _board.BaseZoom;
+            float boardLeftNoOffset = _board.Camera.ScreenSize.X / 2 - _board.Camera.Position.X * _board.TargetZoom;
 
             float minBoardLeft = ShortcutView.MaxWidth + ShortcutView.BoundsMargin;
 
@@ -165,14 +166,10 @@ namespace STOLON
 
             Vector2 worldMousePos = _input.Mouse.GetTransformedMousePosition(Transform * _board.Camera.Transform);
 
-            int mouseStateCoefficient = _input.Mouse.GetCoefficient();
-
             if (IsFocus && !_shell.IsTyping)
             {
                 if (_input.IsPressed(Keys.LeftShift))
                 {
-                    if (mouseStateCoefficient == 0) mouseStateCoefficient = 1;
-
                     if (_input.IsPressed(Keys.D))
                         _board.TargetCameraPos.X += 1;
                     if (_input.IsPressed(Keys.A))
@@ -192,15 +189,15 @@ namespace STOLON
                     }
                 }
             }
-            else mouseStateCoefficient = 0;
 
             _board.TargetZoom = 0.3f * Math.Min((float)_board.Camera.Dimensions.X / BoardWindow.InitialSizeX, (float)_board.Camera.Dimensions.Y / BoardWindow.InitialSizeY);
             //if (_input.IsPressed(MouseButton.Right)) _desiredCameraPos += (_input.PreviousMouse.Position - _input.CurrentMouse.Position).ToVector2(); // do this smarterly.
 
-            float smoothness = 0.003f;
+            float smoothness = 0.002f;
+            bool followMouse = _input.IsMouseOn(Board);
 
-            _board.Camera.Zoom += (_board.TargetZoom - _board.Camera.Zoom) * 0.1f + mouseStateCoefficient * smoothness;
-            _board.Camera.Position += (_board.TargetCameraPos - _board.Camera.Position) * 0.1f + (worldMousePos - _board.Camera.Position) * smoothness * Math.Abs(mouseStateCoefficient);
+            _board.Camera.Zoom += (_board.TargetZoom - _board.Camera.Zoom) * 0.1f + (followMouse ? 1 : 0) * smoothness;
+            _board.Camera.Position += (_board.TargetCameraPos - _board.Camera.Position) * 0.1f + (worldMousePos - _board.Camera.Position) * smoothness * 2.5f * (followMouse ? 1 : 0);
 
             Entity currentEntity = Board.State.CurrentEntity; // done to prevent Move.Apply changing it
             ReadOnlySpan<IMove> availableMoves = currentEntity.GetAvailableMoves(Board.State);
@@ -226,12 +223,12 @@ namespace STOLON
                 if (_input.Mouse.IsClicked(MouseButton.Left))
                 {
                     if (_input.IsMouseOn<Board>())
-                        _shortcutView.InvalidMove();
+                        _shortcuts.InvalidMove();
                 }
                 if (_input.Mouse.IsClicked(MouseButton.Right))
                 {
                     if (_input.IsMouseOn<Board>())
-                        _shortcutView.InvalidMove();
+                        _shortcuts.InvalidMove();
 
                     PlayerWindow currentPlayerWindow = ((PlayerWindow)ChildWindows.First(w => w is PlayerWindow playerWindow && playerWindow.Entity == currentEntity));
                     currentPlayerWindow.CurrentTab = PlayerWindow.WindowTab.Stats;
@@ -239,7 +236,7 @@ namespace STOLON
                     currentPlayerWindow.Wiggle();
                 }
             }
-            _shortcutView.Update(elapsedMilliseconds);
+            _shortcuts.Update(elapsedMilliseconds);
 
             float desiredOffsetX = ComputeDesiredOffset();
 
@@ -255,7 +252,7 @@ namespace STOLON
 
             drawingContext.RegisterDraw(_board, this.InnerBounds, this);
 
-            _shortcutView.Draw(drawingContext);
+            _shortcuts.Draw(drawingContext);
         }
     }
 }

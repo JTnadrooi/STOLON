@@ -15,8 +15,6 @@ namespace STOLON
         public Matrix Transform { get; set; }
         public Vector2 Offset { get; set; } = Vector2.Zero;
 
-        public float BaseZoom => TargetZoom;
-
         private readonly ITexture2DCollection _textures;
         private readonly IFont2DCollection _fonts;
         private readonly IInputManager _input;
