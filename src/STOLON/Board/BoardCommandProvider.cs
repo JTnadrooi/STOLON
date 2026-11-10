@@ -119,7 +119,7 @@ namespace STOLON
         }
 
         [KernelCommand("Ends the current turn.", Id = "turn-end", Aliases = ["tend"], RequiredFlag = typeof(BoardCommandFlag))]
-        public void EndTurn()
+        public void EndTurn(bool force)
         {
             BoardCommandFlag flag = (BoardCommandFlag)_commandManager.ActiveFlag!;
             Entity entity = flag.BoardWindow.Board.State.CurrentEntity;
@@ -129,9 +129,16 @@ namespace STOLON
 
             ThrowIfNotUserControlled(flag);
 
-            flag.BoardWindow.Board.State.EndTurn();
+            if (force || flag.BoardWindow.Board.State.CurrentEntity.TurnBytesUsed > 0)
+            {
+                flag.BoardWindow.Board.State.EndTurn();
+                _shell.WriteLine($"Ended turn '{turnIndex}' with {entityTurnBytesRemaining} bytes remaining.");
+            }
+            else
+            {
+                _shell.WriteLine($"Could not end turn as no bytes where used. Use the '--force' flag to bypass this check.");
+            }
 
-            _shell.WriteLine($"Ended turn '{turnIndex}' with {entityTurnBytesRemaining} bytes remaining.");
         }
     }
 }

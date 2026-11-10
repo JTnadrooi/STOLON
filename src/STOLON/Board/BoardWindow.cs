@@ -69,8 +69,7 @@ namespace STOLON
 
                 if (_endTurnHovered && _window._input.Mouse.IsClicked(MouseButton.Left))
                 {
-                    if (_window._board.State.CurrentEntity.TurnBytesUsed > 0)
-                        _window._shell.Command("tend");
+                    _window._shell.Command("tend" + (_window._input.IsPressed(Keys.LeftShift) ? " --force" : string.Empty));
                 }
             }
 
@@ -179,14 +178,11 @@ namespace STOLON
                         _board.TargetCameraPos.Y += 1;
                     if (_input.IsPressed(Keys.S))
                         _board.TargetCameraPos.Y += -1;
+                }
 
-                    if (_input.IsPressed(Keys.Space))
-                    {
-                        if (_board.State.CurrentEntity.TurnBytesUsed > 0)
-                        {
-                            _shell.Command("tend");
-                        }
-                    }
+                if (_input.IsClicked(Keys.Space))
+                {
+                    _shell.Command("tend" + (_input.IsPressed(Keys.LeftShift) ? " --force" : string.Empty));
                 }
             }
 
