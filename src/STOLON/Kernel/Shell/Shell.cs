@@ -26,6 +26,7 @@ namespace STOLON
         private int _maxScrollAmount;
 
         private TextShellRegion? _typingRegion;
+        private bool _stickToBottom = true;
 
         public bool HasInputLine
         {
@@ -142,47 +143,23 @@ namespace STOLON
         public void Update(int elapsedMilliseconds)
         {
             foreach (ShellRegion region in _regions)
-            {
                 region.Update(elapsedMilliseconds);
-            }
 
-            #region UPDATE_SCROLL_AMOUNT
+            bool isResizing = Regions.Any(r =>
+                r is WindowShellRegion wsr && !wsr.IsWindowClosed && wsr.Window.IsResizing);
 
-            int lastMaxScrollAmount = _maxScrollAmount;
-            _maxScrollAmount = 16;
-            foreach (ShellRegion r in _regions)
-            {
-                _maxScrollAmount += r.Height + RegionClearance;
-                _maxScrollAmount -= r.VerticalOverlap;
-            }
-            _maxScrollAmount -= STOLON.VHeight;
-            _maxScrollAmount = Math.Max(_maxScrollAmount, 0);
-
-            if (!Regions.Any(r => r is WindowShellRegion windowShellRegion && !windowShellRegion.IsWindowClosed && windowShellRegion.Window.IsResizing))
+            if (!isResizing)
             {
                 _scrollAmount -= _input.Mouse.ScrollDelta / 3;
-                _scrollAmount = Math.Clamp(_scrollAmount, 0, _maxScrollAmount);
-
-                if (_scrollAmount == lastMaxScrollAmount && lastMaxScrollAmount < _maxScrollAmount)
-                {
-                    _scrollAmount = _maxScrollAmount;
-                }
+                int max = GetMaxScrollAmount();
+                _scrollAmount = Math.Clamp(_scrollAmount, 0, max);
+                _stickToBottom = _scrollAmount == max;
             }
-
-            //Console.WriteLine("0----\n" +
-            //      "scr a" + _scrollAmount + "\n" +
-            //      "max a" + _maxScrollAmount + "\n" +
-            //      "last a" + lastMaxScrollAmount + "\n" +
-            //      "1----");
-
-            #endregion
 
             UpdateRegionPositions(true);
 
             foreach (ShellRegion region in _regions)
-            {
                 region.PostUpdate();
-            }
         }
 
         public void Draw(DrawingContext drawingContext)
@@ -277,11 +254,36 @@ namespace STOLON
         /// <param name="scrollAmount">The scroll position, in pixels. The value is automatically clamped between 0 and the maximum scroll range.</param>
         public void ScrollTo(int scrollAmount)
         {
-            _scrollAmount = Math.Clamp(scrollAmount, 0, _maxScrollAmount);
+            int max = GetMaxScrollAmount();
+            _scrollAmount = Math.Clamp(scrollAmount, 0, max);
+            _stickToBottom = _scrollAmount == max;
 
             UpdateRegionPositions(false);
         }
 
         public void Command(string command) => EnsureLastRegionIsTextRegion().Command(command);
+
+        public int GetMaxScrollAmount()
+        {
+            int max = 16;
+            foreach (ShellRegion r in _regions)
+            {
+                max += r.Height + RegionClearance;
+                max -= r.VerticalOverlap;
+            }
+            max -= STOLON.VHeight;
+            return Math.Max(max, 0);
+        }
+
+        /// <summary>
+        /// Re-clamps the current scroll position after content size changes and auto-scrolls to the bottom if the user was already there.
+        /// </summary>
+        public void RefreshScrollAmount()
+        {
+            int max = GetMaxScrollAmount();
+            _scrollAmount = Math.Clamp(_scrollAmount, 0, max);
+            if (_stickToBottom)
+                _scrollAmount = max;
+        }
     }
 }

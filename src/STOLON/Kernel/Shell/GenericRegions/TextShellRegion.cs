@@ -420,6 +420,8 @@ namespace STOLON
         {
             _height = (int)(_buffer.LineCount * Font.Dimensions.Y);
             _verticalOverlap = _buffer.LineCount > 0 && _buffer.IsLastLineEmpty() ? 13 : 0;
+
+            Shell.RefreshScrollAmount();
             Shell.UpdateRegionPositions(false);
         }
 
