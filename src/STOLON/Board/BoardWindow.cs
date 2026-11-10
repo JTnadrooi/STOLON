@@ -93,7 +93,7 @@ namespace STOLON
                 drawingContext.RegisterDraw(this, screenDrawBounds, _window);
             }
 
-            public void InvalidMove()
+            public void TriggerEndTurnWiggle()
             {
                 _wiggleController.Trigger();
             }
@@ -138,7 +138,7 @@ namespace STOLON
             Name = "Board";
 
             //((BoardCommandProvider)_commandManager.Engine.Providers["board"]))
-            _commandManager.SetFlag(new BoardCommandFlag(_board, player1));
+            _commandManager.SetFlag(new BoardCommandFlag(this, player1));
 
             AddButton(new CloseWindowButton(deps.Textures));
             AddButton(new ToggleLockWindowButton(deps.Textures));
@@ -223,17 +223,14 @@ namespace STOLON
                 if (_input.Mouse.IsClicked(MouseButton.Left))
                 {
                     if (_input.IsMouseOn<Board>())
-                        _shortcuts.InvalidMove();
+                        _shortcuts.TriggerEndTurnWiggle();
                 }
                 if (_input.Mouse.IsClicked(MouseButton.Right))
                 {
                     if (_input.IsMouseOn<Board>())
-                        _shortcuts.InvalidMove();
+                        _shortcuts.TriggerEndTurnWiggle();
 
-                    PlayerWindow currentPlayerWindow = ((PlayerWindow)ChildWindows.First(w => w is PlayerWindow playerWindow && playerWindow.Entity == currentEntity));
-                    currentPlayerWindow.CurrentTab = PlayerWindow.WindowTab.Stats;
-                    currentPlayerWindow.Focus();
-                    currentPlayerWindow.Wiggle();
+                    TriggerFocusToPlayerWindow();
                 }
             }
             _shortcuts.Update(elapsedMilliseconds);
@@ -244,6 +241,14 @@ namespace STOLON
             float currentOffsetX = _board.Camera.ScreenOffset.X;
             float newOffsetX = currentOffsetX + (desiredOffsetX - currentOffsetX) * lerpFactor;
             _board.Camera.ScreenOffset = new Vector2(newOffsetX, 0);
+        }
+
+        public void TriggerFocusToPlayerWindow()
+        {
+            PlayerWindow currentPlayerWindow = ((PlayerWindow)ChildWindows.First(w => w is PlayerWindow playerWindow && playerWindow.Entity == Board.State.CurrentEntity));
+            currentPlayerWindow.CurrentTab = PlayerWindow.WindowTab.Stats;
+            currentPlayerWindow.Focus();
+            currentPlayerWindow.Wiggle();
         }
 
         protected override void DrawContents(DrawingContext drawingContext)

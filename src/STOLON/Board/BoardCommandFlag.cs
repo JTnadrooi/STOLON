@@ -8,13 +8,13 @@ namespace STOLON
 {
     public class BoardCommandFlag : CommandFlag
     {
-        public Board Board { get; }
+        public BoardWindow BoardWindow { get; }
 
-        public BoardCommandFlag(Board board, Entity targetEntity)
+        public BoardCommandFlag(BoardWindow boardWindow, Entity targetEntity)
         {
-            Board = board;
+            BoardWindow = boardWindow;
         }
 
-        public bool IsCurrentEntityUserControlled => Board.State.CurrentEntity.MoveProvider is UserMoveProvider;
+        public bool IsCurrentEntityUserControlled => BoardWindow.Board.State.CurrentEntity.MoveProvider is UserMoveProvider;
     }
 }

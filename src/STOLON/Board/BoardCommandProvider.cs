@@ -28,6 +28,18 @@ namespace STOLON
             }
         }
 
+        private static bool IsMoveAvailable(ReadOnlySpan<IMove> availableMoves, IMove candidate)
+        {
+            string candidateCommand = candidate.GetCommand();
+
+            foreach (IMove availableMove in availableMoves)
+            {
+                if (string.Equals(candidateCommand, availableMove.GetCommand(), StringComparison.OrdinalIgnoreCase)) return true;
+            }
+
+            return false;
+        }
+
         [KernelCommand("Places a token at the specified coordinates.", Aliases = ["@"], RequiredFlag = typeof(BoardCommandFlag))]
         public void PlaceAt(string coords)
         {
@@ -39,13 +51,28 @@ namespace STOLON
 
             Point movePos = Board.GetPointFromCoords(coords);
             GravityAffectedMove move = new GravityAffectedMove(movePos.X, movePos.Y);
-            Entity entity = flag.Board.State.CurrentEntity;
-            BoardState state = flag.Board.State;
+            Entity entity = flag.BoardWindow.Board.State.CurrentEntity;
+            BoardState state = flag.BoardWindow.Board.State;
 
-            move.ApplyAndOnMove(flag.Board.State, entity);
+            if (!IsMoveAvailable(entity.GetAvailableMoves(state), move))
+            {
+                _shell.WriteLine($"Move at '{coords}' is not available.");
+                flag.BoardWindow.Shortcuts.TriggerEndTurnWiggle();
+                return;
+            }
 
-            _shell.WriteLine($"Placed token at '{coords}'.");
-            _shell.WriteLine($"{entity.TurnBytesUsed}/{entity.TurnBytesMax} bytes used. (+{GravityAffectedMove.TurnBytesRequired})");
+            if (entity.TurnBytesRemaining < GravityAffectedMove.TurnBytesRequired)
+            {
+                _shell.WriteLine($"Not enough bytes remaining.");
+                flag.BoardWindow.Shortcuts.TriggerEndTurnWiggle();
+            }
+            else
+            {
+                move.ApplyAndOnMove(state, entity);
+
+                _shell.WriteLine($"Placed token at '{coords}'.");
+                _shell.WriteLine($"{entity.TurnBytesUsed}/{entity.TurnBytesMax} bytes used. (+{GravityAffectedMove.TurnBytesRequired})");
+            }
         }
 
         [KernelCommand("Initiates the current entity's ability.", Aliases = ["a@"], RequiredFlag = typeof(BoardCommandFlag))]
@@ -57,35 +84,52 @@ namespace STOLON
 
             ThrowIfNotUserControlled(flag);
 
-            switch (flag.Board.State.CurrentEntity)
+            switch (flag.BoardWindow.Board.State.CurrentEntity)
             {
                 case SiloEntity silo:
                     char column = arg.Length > 1 ? throw new ArgumentException("Invalid column coords length.", nameof(arg)) : arg[0];
 
                     ColumnDisableMove move = new ColumnDisableMove(Board.GetColumnIndexFromChar(column));
-                    Entity entity = flag.Board.State.CurrentEntity;
-                    move.ApplyAndOnMove(flag.Board.State, entity);
-                    _shell.WriteLine($"Disabled column '{column}' for 1 move.");
-                    _shell.WriteLine($"{entity.TurnBytesUsed}/{entity.TurnBytesMax} bytes used. (+{ColumnDisableMove.TurnBytesRequired})");
+                    Entity entity = flag.BoardWindow.Board.State.CurrentEntity;
+                    BoardState state = flag.BoardWindow.Board.State;
+
+                    if (!IsMoveAvailable(entity.GetAvailableMoves(state), move))
+                    {
+                        _shell.WriteLine($"Ability on column '{column}' is not available.");
+                        flag.BoardWindow.Shortcuts.TriggerEndTurnWiggle();
+                        flag.BoardWindow.TriggerFocusToPlayerWindow();
+                        return;
+                    }
+
+                    if (entity.TurnBytesRemaining < ColumnDisableMove.TurnBytesRequired)
+                    {
+                        _shell.WriteLine($"Not enough bytes remaining.");
+                        flag.BoardWindow.Shortcuts.TriggerEndTurnWiggle();
+                    }
+                    else
+                    {
+                        move.ApplyAndOnMove(flag.BoardWindow.Board.State, entity);
+                        _shell.WriteLine($"Disabled column '{column}' for 1 move.");
+                        _shell.WriteLine($"{entity.TurnBytesUsed}/{entity.TurnBytesMax} bytes used. (+{ColumnDisableMove.TurnBytesRequired})");
+                    }
                     break;
                 default:
                     throw new InvalidOperationException("Ability not supported.");
             }
-
         }
 
         [KernelCommand("Ends the current turn.", Id = "turn-end", Aliases = ["tend"], RequiredFlag = typeof(BoardCommandFlag))]
         public void EndTurn()
         {
             BoardCommandFlag flag = (BoardCommandFlag)_commandManager.ActiveFlag!;
-            Entity entity = flag.Board.State.CurrentEntity;
+            Entity entity = flag.BoardWindow.Board.State.CurrentEntity;
 
-            int turnIndex = flag.Board.State.CurrentTurnIndex;
+            int turnIndex = flag.BoardWindow.Board.State.CurrentTurnIndex;
             int entityTurnBytesRemaining = entity.TurnBytesRemaining;
 
             ThrowIfNotUserControlled(flag);
 
-            flag.Board.State.EndTurn();
+            flag.BoardWindow.Board.State.EndTurn();
 
             _shell.WriteLine($"Ended turn '{turnIndex}' with {entityTurnBytesRemaining} bytes remaining.");
         }
