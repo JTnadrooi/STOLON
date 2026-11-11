@@ -21,7 +21,7 @@ namespace STOLON
             private const int ButtonHeight = 16;
             private const int ElementMargin = 8;
 
-            private const int VersusButtonSize = 24;
+            private const int VersusButtonSize = 16;
             private const int VersusRowWidth = 80;
             private const string VersusText = "VS";
 
@@ -31,6 +31,7 @@ namespace STOLON
             private readonly TextButton _checkWinButton;
             private readonly TextButton _versusLeftButton;
             private readonly TextButton _versusRightButton;
+            private TextButton? _currentPlayerButton;
 
             private Vector2 _versusTextPos;
 
@@ -135,6 +136,12 @@ namespace STOLON
                 _stats.Position = _bounds.Location.ToVector2() + new Vector2(2, statsY - _bounds.Y);
                 _stats.Size = new Point(_bounds.Width - 2, _bounds.Height - (statsY - _bounds.Y) - 2);
                 _stats.Update(elapsedMilliseconds);
+
+                // misc
+                _currentPlayerButton =
+                    _window._board.State.CurrentEntity == _window._board.State.Player1 ? _versusLeftButton :
+                    _window._board.State.CurrentEntity == _window._board.State.Player2 ? _versusRightButton :
+                    null;
             }
 
             public void Draw(DrawingContext drawingContext)
@@ -153,6 +160,15 @@ namespace STOLON
                 Rectangle screenDrawBounds = _bounds;
                 screenDrawBounds.X += _window.InnerBounds.X;
                 screenDrawBounds.Y += _window.InnerBounds.Y;
+
+                if (_currentPlayerButton != null)
+                {
+                    Rectangle highlightBounds = _currentPlayerButton.Bounds;
+                    highlightBounds.Inflate(3, 3);
+                    drawingContext.DrawRoundedRectangle(highlightBounds);
+                }
+
+                _checkWinButton.Draw(drawingContext);
 
                 drawingContext.RegisterDraw(this, screenDrawBounds, _window);
             }
