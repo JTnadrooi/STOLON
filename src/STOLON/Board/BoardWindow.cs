@@ -17,24 +17,61 @@ namespace STOLON
             public const int BoundsMargin = 16;
             public const int MaxWidth = 96;
 
-            private const int EndTurnWidth = 80;
-            private const int EndTurnHeight = 16;
-            private const int EndTurnMarginBottom = 8;
+            private const int ButtonWidth = 80;
+            private const int ButtonHeight = 16;
+            private const int ElementMargin = 8;
+
+            private const int VersusButtonSize = 24;
+            private const int VersusRowWidth = 80;
+            private const string VersusText = "VS";
 
             private readonly BoardWindow _window;
             private StatsView _stats;
             private readonly TextButton _endTurnButton;
+            private readonly TextButton _checkWinButton;
+            private readonly TextButton _versusLeftButton;
+            private readonly TextButton _versusRightButton;
+
+            private Vector2 _versusTextPos;
 
             public ShortcutView(BoardWindow window)
             {
                 _window = window;
                 _stats = new StatsView(window._fonts.Medium);
 
+                _checkWinButton = new TextButton(window._input, window._fonts.Medium)
+                {
+                    Text = "Check win",
+                    HoverText = "> Check win <",
+                    //OnClick = () => window._shell.Command("tend" + (window._input.IsPressed(Keys.LeftShift) ? " --force" : string.Empty)),
+                };
+
                 _endTurnButton = new TextButton(window._input, window._fonts.Medium)
                 {
                     Text = "End turn",
                     HoverText = "> End turn <",
                     OnClick = () => window._shell.Command("tend" + (window._input.IsPressed(Keys.LeftShift) ? " --force" : string.Empty)),
+                };
+
+                _versusLeftButton = new TextButton(window._input, window._fonts.Medium)
+                {
+                    Text = _window._board.State.Player1.Definition.SymbolNotation,
+                    OnClick = () =>
+                    {
+                        PlayerWindow playerWindow = _window.GetPlayerWindow(_window._board.State.Player1);
+                        playerWindow.Focus();
+                        playerWindow.Wiggle();
+                    }
+                };
+                _versusRightButton = new TextButton(window._input, window._fonts.Medium)
+                {
+                    Text = _window._board.State.Player2.Definition.SymbolNotation,
+                    OnClick = () =>
+                    {
+                        PlayerWindow playerWindow = _window.GetPlayerWindow(_window._board.State.Player2);
+                        playerWindow.Focus();
+                        playerWindow.Wiggle();
+                    }
                 };
             }
 
@@ -48,25 +85,70 @@ namespace STOLON
                 Rectangle boardBounds = _window._board.GetScreenBoardBounds();
                 _bounds = new Rectangle(Math.Min(boardBounds.X - BoundsMargin - MaxWidth, -2), BoundsMargin, MaxWidth, _window.InnerBounds.Height - BoundsMargin * 2);
 
-                _stats.SetStats(_window._board.GetStats());
-                _stats.Position = _bounds.Location.ToVector2() + new Vector2(2, EndTurnMarginBottom + EndTurnHeight + 2);
-                _stats.Size = new Point(_bounds.Width - 2, _bounds.Height - EndTurnMarginBottom - EndTurnHeight - 4);
-                _stats.Update(elapsedMilliseconds);
+                // LAYOUT: end turn button -> vs row -> check win button -> stats
+                int endTurnY = _bounds.Y + ElementMargin;
+                int versusY = endTurnY + ButtonHeight + ElementMargin;
+                int checkWinY = versusY + VersusButtonSize + ElementMargin;
+                int statsY = checkWinY + ButtonHeight + 2;
 
+                // end turn
                 _endTurnButton.Bounds = new Rectangle(
-                    (int)(_bounds.X + (_bounds.Width - EndTurnWidth) / 2),
-                    _bounds.Y + EndTurnMarginBottom,
-                    EndTurnWidth,
-                    EndTurnHeight);
+                    (int)(_bounds.X + (_bounds.Width - ButtonWidth) / 2),
+                    endTurnY,
+                    ButtonWidth,
+                    ButtonHeight);
                 _endTurnButton.Transform = _window.Transform;
                 _endTurnButton.Update(elapsedMilliseconds);
+
+                // vs
+                int versusX = _bounds.X + (_bounds.Width - VersusRowWidth) / 2;
+
+                _versusLeftButton.Bounds = new Rectangle(versusX, versusY, VersusButtonSize, VersusButtonSize);
+                _versusLeftButton.Transform = _window.Transform;
+                _versusLeftButton.Update(elapsedMilliseconds);
+
+                _versusRightButton.Bounds = new Rectangle(
+                    versusX + VersusRowWidth - VersusButtonSize,
+                    versusY,
+                    VersusButtonSize,
+                    VersusButtonSize);
+                _versusRightButton.Transform = _window.Transform;
+                _versusRightButton.Update(elapsedMilliseconds);
+
+                Vector2 versusTextSize = _window._fonts.Medium.FastMeasure(VersusText);
+                _versusTextPos = Centering.Center(
+                    versusTextSize.ToPoint(),
+                    new Rectangle(versusX, versusY, VersusRowWidth, VersusButtonSize));
+                NumberHelper.OnPixel(ref _versusTextPos);
+
+                // check win
+                _checkWinButton.Bounds = new Rectangle(
+                    (int)(_bounds.X + (_bounds.Width - ButtonWidth) / 2),
+                    checkWinY,
+                    ButtonWidth,
+                    ButtonHeight);
+                _checkWinButton.Transform = _window.Transform;
+                _checkWinButton.Update(elapsedMilliseconds);
+
+                // stats
+                _stats.SetStats(_window._board.GetStats());
+                _stats.Position = _bounds.Location.ToVector2() + new Vector2(2, statsY - _bounds.Y);
+                _stats.Size = new Point(_bounds.Width - 2, _bounds.Height - (statsY - _bounds.Y) - 2);
+                _stats.Update(elapsedMilliseconds);
             }
 
             public void Draw(DrawingContext drawingContext)
             {
                 drawingContext.DrawFilledRoundedRectangle(_bounds, insideColor: Color.Black);
                 _stats.Draw(drawingContext);
+
                 _endTurnButton.Draw(drawingContext);
+
+                _versusLeftButton.Draw(drawingContext);
+                drawingContext.DrawString(_window._fonts.Medium, VersusText, _versusTextPos, color: Color.White);
+                _versusRightButton.Draw(drawingContext);
+
+                _checkWinButton.Draw(drawingContext);
 
                 Rectangle screenDrawBounds = _bounds;
                 screenDrawBounds.X += _window.InnerBounds.X;
@@ -219,10 +301,15 @@ namespace STOLON
 
         public void TriggerFocusToPlayerWindow()
         {
-            PlayerWindow currentPlayerWindow = ((PlayerWindow)ChildWindows.First(w => w is PlayerWindow playerWindow && playerWindow.Entity == Board.State.CurrentEntity));
+            PlayerWindow currentPlayerWindow = GetPlayerWindow(Board.State.CurrentEntity);
             currentPlayerWindow.CurrentTab = PlayerWindow.WindowTab.Stats;
             currentPlayerWindow.Focus();
             currentPlayerWindow.Wiggle();
+        }
+
+        public PlayerWindow GetPlayerWindow(Entity player)
+        {
+            return ((PlayerWindow)ChildWindows.First(w => w is PlayerWindow playerWindow && playerWindow.Entity == player));
         }
 
         protected override void DrawContents(DrawingContext drawingContext)
