@@ -23,33 +23,28 @@ namespace STOLON
 
             private readonly BoardWindow _window;
             private StatsView _stats;
-            private bool _endTurnHovered;
-            private string _endTurnButtonText;
-            private Vector2 _endTurnButtonTextPos;
-            private readonly WiggleController _wiggleController = new WiggleController();
+            private readonly TextButton _endTurnButton;
 
             public ShortcutView(BoardWindow window)
             {
                 _window = window;
                 _stats = new StatsView(window._fonts.Medium);
-                _endTurnButtonText = string.Empty;
+
+                _endTurnButton = new TextButton(window._input, window._fonts.Medium)
+                {
+                    Text = "End turn",
+                    HoverText = "> End turn <",
+                    OnClick = () => window._shell.Command("tend" + (window._input.IsPressed(Keys.LeftShift) ? " --force" : string.Empty)),
+                };
             }
 
-            private Rectangle GetEndTurnBounds()
+            public void TriggerEndTurnWiggle()
             {
-                float offsetX = _wiggleController.Offset;
-
-                return new Rectangle(
-                    (int)(_bounds.X + (_bounds.Width - EndTurnWidth) / 2 + offsetX),
-                    _bounds.Y + EndTurnMarginBottom,   // near the (visual) bottom
-                    EndTurnWidth,
-                    EndTurnHeight);
+                _endTurnButton.TriggerWiggle();
             }
 
             public void Update(int elapsedMilliseconds)
             {
-                _wiggleController.Update(elapsedMilliseconds);
-
                 Rectangle boardBounds = _window._board.GetScreenBoardBounds();
                 _bounds = new Rectangle(Math.Min(boardBounds.X - BoundsMargin - MaxWidth, -2), BoundsMargin, MaxWidth, _window.InnerBounds.Height - BoundsMargin * 2);
 
@@ -58,43 +53,26 @@ namespace STOLON
                 _stats.Size = new Point(_bounds.Width - 2, _bounds.Height - EndTurnMarginBottom - EndTurnHeight - 4);
                 _stats.Update(elapsedMilliseconds);
 
-                Rectangle endTurnBounds = GetEndTurnBounds();
-                Vector2 windowMouse = _window._input.Mouse.GetTransformedMousePosition(_window.Transform);
-                _endTurnHovered = endTurnBounds.Contains(windowMouse.ToPoint());
-                _endTurnButtonText = _endTurnHovered ? "> End turn <" : "End turn";
-
-                Vector2 textSize = _window._fonts.Medium.FastMeasure(_endTurnButtonText);
-                _endTurnButtonTextPos = Centering.Center(textSize.ToPoint(), endTurnBounds);
-                NumberHelper.OnPixel(ref _endTurnButtonTextPos);
-
-                if (_endTurnHovered && _window._input.Mouse.IsClicked(MouseButton.Left))
-                {
-                    _window._shell.Command("tend" + (_window._input.IsPressed(Keys.LeftShift) ? " --force" : string.Empty));
-                }
+                _endTurnButton.Bounds = new Rectangle(
+                    (int)(_bounds.X + (_bounds.Width - EndTurnWidth) / 2),
+                    _bounds.Y + EndTurnMarginBottom,
+                    EndTurnWidth,
+                    EndTurnHeight);
+                _endTurnButton.Transform = _window.Transform;
+                _endTurnButton.Update(elapsedMilliseconds);
             }
 
             public void Draw(DrawingContext drawingContext)
             {
                 drawingContext.DrawFilledRoundedRectangle(_bounds, insideColor: Color.Black);
                 _stats.Draw(drawingContext);
-
-                Rectangle endTurnBounds = GetEndTurnBounds();
-                drawingContext.DrawFilledRoundedRectangle(endTurnBounds, Color.White,
-                    insideColor: _endTurnHovered ? Color.White : Color.Black);
-
-                drawingContext.DrawString(_window._fonts.Medium, _endTurnButtonText, _endTurnButtonTextPos,
-                    color: _endTurnHovered ? Color.Black : Color.White);
+                _endTurnButton.Draw(drawingContext);
 
                 Rectangle screenDrawBounds = _bounds;
                 screenDrawBounds.X += _window.InnerBounds.X;
                 screenDrawBounds.Y += _window.InnerBounds.Y;
 
                 drawingContext.RegisterDraw(this, screenDrawBounds, _window);
-            }
-
-            public void TriggerEndTurnWiggle()
-            {
-                _wiggleController.Trigger();
             }
         }
 
