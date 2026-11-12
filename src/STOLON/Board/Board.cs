@@ -22,9 +22,13 @@ namespace STOLON
         private readonly BoardState _state;
 
         private readonly float[,] _hoverProgress;
+        private readonly float[,] _attributeDitherProgress;
+        private readonly TileAttributes[,] _previousAttributes;
 
         public const int TileSize = 96;
         private const float HoverLerpSpeed = 0.15f;
+        private const float AttributeLerpSpeed = 0.1f;
+        private const float DitherThreshold = 0.01f;
 
         public Board(ITexture2DCollection textures, IFont2DCollection fonts, BoardState initialState)
         {
@@ -35,6 +39,12 @@ namespace STOLON
             _state = initialState;
 
             _hoverProgress = new float[initialState.Dimensions.X, initialState.Dimensions.Y];
+            _attributeDitherProgress = new float[initialState.Dimensions.X, initialState.Dimensions.Y];
+            _previousAttributes = new TileAttributes[initialState.Dimensions.X, initialState.Dimensions.Y];
+
+            for (int x = 0; x < initialState.Dimensions.X; x++)
+                for (int y = 0; y < initialState.Dimensions.Y; y++)
+                    _previousAttributes[x, y] = initialState.Tiles[x, y].Attributes;
 
             Camera = new Camera2D()
             {
@@ -52,6 +62,23 @@ namespace STOLON
                         _hoverProgress[x, y] = MathHelper.Lerp(_hoverProgress[x, y], (HoveredTile.Value.X == x && HoveredTile.Value.Y == y) ? 1f : 0f, HoverLerpSpeed);
                     }
             }
+
+            // attribute-change flash tracking
+            for (int x = 0; x < _state.Dimensions.X; x++)
+                for (int y = 0; y < _state.Dimensions.Y; y++)
+                {
+                    TileAttributes currentAttributes = _state.Tiles[x, y].Attributes;
+
+                    if (currentAttributes != _previousAttributes[x, y])
+                    {
+                        _attributeDitherProgress[x, y] = 1f;
+                        _previousAttributes[x, y] = currentAttributes;
+                    }
+                    else if (_attributeDitherProgress[x, y] > DitherThreshold)
+                    {
+                        _attributeDitherProgress[x, y] = MathHelper.Lerp(_attributeDitherProgress[x, y], 0f, AttributeLerpSpeed);
+                    }
+                }
         }
 
         public void Draw(DrawingContext drawingContext)
@@ -109,6 +136,11 @@ namespace STOLON
                         }
 
                         drawingContext.DrawString(_fonts.Medium, Board.GetCoordsFromPoint(new Point(x, y)), tileWorldPos + new Vector2(10, 10), scale: Camera.AntiScale * (1f + _hoverProgress[x, y]));
+                    }
+
+                    if (_attributeDitherProgress[x, y] > DitherThreshold)
+                    {
+                        drawingContext.DrawDither(tileWorldPos, new Point(TileSize, TileSize), _attributeDitherProgress[x, y], Color.White);
                     }
                 }
             }
