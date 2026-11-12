@@ -44,7 +44,7 @@ namespace STOLON
                 {
                     Text = "Check win",
                     HoverText = "> Check win <",
-                    //OnClick = () => window._shell.Command("tend" + (window._input.IsPressed(Keys.LeftShift) ? " --force" : string.Empty)),
+                    OnClick = () => window._shell.Command("chwin"),
                 };
 
                 _endTurnButton = new TextButton(window._input, window._fonts.Medium)
@@ -117,9 +117,7 @@ namespace STOLON
                 _versusRightButton.Update(elapsedMilliseconds);
 
                 Vector2 versusTextSize = _window._fonts.Medium.FastMeasure(VersusText);
-                _versusTextPos = Centering.Center(
-                    versusTextSize.ToPoint(),
-                    new Rectangle(versusX, versusY, VersusRowWidth, VersusButtonSize));
+                _versusTextPos = Centering.Center(versusTextSize.ToPoint(), new Rectangle(versusX, versusY, VersusRowWidth, VersusButtonSize));
                 NumberHelper.OnPixel(ref _versusTextPos);
 
                 // check win
@@ -190,6 +188,9 @@ namespace STOLON
         public Board Board => _board;
         public ShortcutView Shortcuts => _shortcuts;
 
+        public float _targetZoom;
+        public Vector2 _targetCameraPos;
+
         public BoardWindow(
             WindowDependencies deps,
             ILogger logger,
@@ -203,10 +204,17 @@ namespace STOLON
             _commandManager = commandManager;
             _address = address;
 
-            _board = new Board(deps.Textures, deps.Fonts, deps.Input, logger, shell, address.GetInitialState(player1, player2));
+            BoardState initialState = address.GetInitialState(player1, player2);
+
+            _board = new Board(deps.Textures, deps.Fonts, deps.Input, logger, shell, initialState);
             _board.Camera.ScreenOffset = new Vector2(ComputeDesiredOffset(), 0); // 50
             _shortcuts = new ShortcutView(this);
             _shell = shell;
+
+            _targetZoom = MathF.Max(0.45f, 4f / initialState.Dimensions.X) * 0.6f;
+            _targetCameraPos = new Vector2(initialState.Dimensions.X / 2f, initialState.Dimensions.Y / 2f) * Board.TileSize;
+
+            Board.Camera.Position = _targetCameraPos;
 
             IsSingleInstance = true;
             MinSize = new Point((int)(InitialSizeX * 1), (int)(InitialSizeY * .8));
@@ -227,7 +235,7 @@ namespace STOLON
             if (InnerBounds.Width > 500)
                 return 0;
 
-            float boardLeftNoOffset = _board.Camera.ScreenSize.X / 2 - _board.Camera.Position.X * _board.TargetZoom;
+            float boardLeftNoOffset = _board.Camera.ScreenSize.X / 2 - _board.Camera.Position.X * _targetZoom;
 
             float minBoardLeft = ShortcutView.MaxWidth + ShortcutView.BoundsMargin;
 
@@ -246,14 +254,14 @@ namespace STOLON
                 if (_input.IsPressed(Keys.LeftShift))
                 {
                     if (_input.IsPressed(Keys.D))
-                        _board.TargetCameraPos.X += 1;
+                        _targetCameraPos.X += 1;
                     if (_input.IsPressed(Keys.A))
-                        _board.TargetCameraPos.X += -1;
+                        _targetCameraPos.X += -1;
 
                     if (_input.IsPressed(Keys.W))
-                        _board.TargetCameraPos.Y += 1;
+                        _targetCameraPos.Y += 1;
                     if (_input.IsPressed(Keys.S))
-                        _board.TargetCameraPos.Y += -1;
+                        _targetCameraPos.Y += -1;
                 }
 
                 if (_input.IsClicked(Keys.Space))
@@ -262,14 +270,14 @@ namespace STOLON
                 }
             }
 
-            _board.TargetZoom = 0.3f * Math.Min((float)_board.Camera.Dimensions.X / BoardWindow.InitialSizeX, (float)_board.Camera.Dimensions.Y / BoardWindow.InitialSizeY);
+            _targetZoom = 0.3f * Math.Min((float)_board.Camera.Dimensions.X / BoardWindow.InitialSizeX, (float)_board.Camera.Dimensions.Y / BoardWindow.InitialSizeY);
             //if (_input.IsPressed(MouseButton.Right)) _desiredCameraPos += (_input.PreviousMouse.Position - _input.CurrentMouse.Position).ToVector2(); // do this smarterly.
 
             float smoothness = 0.002f;
             bool followMouse = _input.IsMouseOn(Board);
 
-            _board.Camera.Zoom += (_board.TargetZoom - _board.Camera.Zoom) * 0.1f + (followMouse ? 1 : 0) * smoothness;
-            _board.Camera.Position += (_board.TargetCameraPos - _board.Camera.Position) * 0.1f + (worldMousePos - _board.Camera.Position) * smoothness * 2.5f * (followMouse ? 1 : 0);
+            _board.Camera.Zoom += (_targetZoom - _board.Camera.Zoom) * 0.1f + (followMouse ? 1 : 0) * smoothness;
+            _board.Camera.Position += (_targetCameraPos - _board.Camera.Position) * 0.1f + (worldMousePos - _board.Camera.Position) * smoothness * 2.5f * (followMouse ? 1 : 0);
 
             Entity currentEntity = Board.State.CurrentEntity; // done to prevent Move.Apply changing it
             ReadOnlySpan<IMove> availableMoves = currentEntity.GetAvailableMoves(Board.State);

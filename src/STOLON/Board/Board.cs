@@ -22,9 +22,6 @@ namespace STOLON
         private readonly Shell _shell;
         private readonly BoardState _state;
 
-        public float TargetZoom;
-        public Vector2 TargetCameraPos;
-
         public const int TileSize = 96;
 
         public Board(ITexture2DCollection textures, IFont2DCollection fonts, IInputManager input, ILogger logger, Shell shell, BoardState initialState)
@@ -37,12 +34,9 @@ namespace STOLON
             InitialState = initialState.DeepCopy();
 
             _state = initialState;
-            TargetZoom = MathF.Max(0.45f, 4f / initialState.Dimensions.X) * 0.6f;
-            TargetCameraPos = new Vector2(initialState.Dimensions.X / 2f, initialState.Dimensions.Y / 2f) * TileSize;
 
             Camera = new Camera2D()
             {
-                Position = TargetCameraPos,
                 Zoom = 1f
             };
         }
@@ -166,7 +160,7 @@ namespace STOLON
             return (char)('a' + columnIndex);
         }
 
-        public static Point GetPointFromCoords(string coords) // ex: a1
+        public static Point GetPointFromCoords(string coords) // example: a1
         {
             if (string.IsNullOrWhiteSpace(coords) || coords.Length != 2)
                 throw new ArgumentException("Invalid coordinates");
