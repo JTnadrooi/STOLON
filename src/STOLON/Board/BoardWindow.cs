@@ -206,7 +206,7 @@ namespace STOLON
 
             BoardState initialState = address.GetInitialState(player1, player2);
 
-            _board = new Board(deps.Textures, deps.Fonts, deps.Input, logger, shell, initialState);
+            _board = new Board(deps.Textures, deps.Fonts, initialState);
             _board.Camera.ScreenOffset = new Vector2(ComputeDesiredOffset(), 0); // 50
             _shortcuts = new ShortcutView(this);
             _shell = shell;
@@ -313,14 +313,25 @@ namespace STOLON
                     TriggerFocusToPlayerWindow();
                 }
             }
+
+            if (_input.IsMouseOn<Board>())
+            {
+                Vector2 world = _input.Mouse.GetTransformedMousePosition(Transform * _board.Camera.Transform);
+                _board.HoveredTile = _board.GetTileAtWorldPosition(world);
+            }
+            else
+            {
+                _board.HoveredTile = null;
+            }
+
             _shortcuts.Update(elapsedMilliseconds);
-
             float desiredOffsetX = ComputeDesiredOffset();
-
             float lerpFactor = 1 - MathF.Pow(0.05f, elapsedMilliseconds / 1000.0f);
             float currentOffsetX = _board.Camera.ScreenOffset.X;
             float newOffsetX = currentOffsetX + (desiredOffsetX - currentOffsetX) * lerpFactor;
             _board.Camera.ScreenOffset = new Vector2(newOffsetX, 0);
+
+            _board.Update(elapsedMilliseconds);
         }
 
         public void TriggerFocusToPlayerWindow()

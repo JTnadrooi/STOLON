@@ -695,6 +695,10 @@ namespace STOLON
         //public void DrawRectangle(RectangleF rectangle, Color? color = null, float thickness = Interface.LINE_WIDTH, float layerDepth = 0f)
         //    => _spriteBatch.DrawRectangle(rectangle, color, thickness, layerDepth);
 
+        public void DrawDither(Rectangle rectangle, float multiplierCoefficient, Color? color = null)
+            => DrawDither(new Vector2(rectangle.X, rectangle.Y), new Point(rectangle.Width, rectangle.Height), multiplierCoefficient, color);
+        public void DrawDither(Rectangle rectangle, int frame, Color? color = null)
+            => DrawDither(new Vector2(rectangle.X, rectangle.Y), new Point(rectangle.Width, rectangle.Height), frame, color);
         public void DrawDither(Vector2 position, Point dimensions, float multiplierCoefficient, Color? color = null)
             => DrawDither(position, dimensions, (int)(Math.Clamp(multiplierCoefficient, 0.000001f, 0.999999f) * DITHER_FRAME_COUNT), color);
         public void DrawDither(Vector2 position, Point dimensions, int frame, Color? color = null)

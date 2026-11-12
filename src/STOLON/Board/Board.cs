@@ -15,25 +15,26 @@ namespace STOLON
         public Matrix Transform { get; set; }
         public Vector2 Offset { get; set; } = Vector2.Zero;
 
+        public Point? HoveredTile;
+
         private readonly ITexture2DCollection _textures;
         private readonly IFont2DCollection _fonts;
-        private readonly IInputManager _input;
-        private readonly ILogger _logger;
-        private readonly Shell _shell;
         private readonly BoardState _state;
 
-        public const int TileSize = 96;
+        private readonly float[,] _hoverProgress;
 
-        public Board(ITexture2DCollection textures, IFont2DCollection fonts, IInputManager input, ILogger logger, Shell shell, BoardState initialState)
+        public const int TileSize = 96;
+        private const float HoverLerpSpeed = 0.15f;
+
+        public Board(ITexture2DCollection textures, IFont2DCollection fonts, BoardState initialState)
         {
             _textures = textures;
             _fonts = fonts;
-            _input = input;
-            _logger = logger;
-            _shell = shell;
             InitialState = initialState.DeepCopy();
 
             _state = initialState;
+
+            _hoverProgress = new float[initialState.Dimensions.X, initialState.Dimensions.Y];
 
             Camera = new Camera2D()
             {
@@ -43,7 +44,14 @@ namespace STOLON
 
         public void Update(int elapsedMilliseconds)
         {
-
+            if (HoveredTile is not null)
+            {
+                for (int x = 0; x < _state.Dimensions.X; x++)
+                    for (int y = 0; y < _state.Dimensions.Y; y++)
+                    {
+                        _hoverProgress[x, y] = MathHelper.Lerp(_hoverProgress[x, y], (HoveredTile.Value.X == x && HoveredTile.Value.Y == y) ? 1f : 0f, HoverLerpSpeed);
+                    }
+            }
         }
 
         public void Draw(DrawingContext drawingContext)
@@ -99,10 +107,9 @@ namespace STOLON
                         {
                             drawingContext.Draw(_textures.GetReference("att-Disabled"), tileWorldPos + new Vector2(10, TileSize - 10 - 8), scale: Camera.AntiScale);
                         }
-                        drawingContext.DrawString(_fonts.Medium, Board.GetCoordsFromPoint(new Point(x, y)), tileWorldPos + new Vector2(10, 10), scale: Camera.AntiScale);
-                    }
 
-                    //drawingContext.Draw(_textures.GetReference("att-Disabled"), tileWorldPos + new Vector2(10, 10), scale: Camera.AntiScale);
+                        drawingContext.DrawString(_fonts.Medium, Board.GetCoordsFromPoint(new Point(x, y)), tileWorldPos + new Vector2(10, 10), scale: Camera.AntiScale * (1f + _hoverProgress[x, y]));
+                    }
                 }
             }
 
@@ -120,9 +127,6 @@ namespace STOLON
                 cycleIndexStat,
                 turnIndexStat,
                 Stat.CreateDivider(5),
-                //Stat.GetTitleStat("Cycle Info \\/\\/"),
-                //new Stat("Bytes used", 0),
-                //new Stat("Abilities left", 0),
             ];
         }
 
@@ -133,6 +137,15 @@ namespace STOLON
         {
             return Camera.Project(new Rectangle(0, 0, State.Dimensions.X * TileSize, State.Dimensions.Y * TileSize));
         }
+
+        public Point? GetTileAtWorldPosition(Vector2 worldPosition)
+        {
+            Point p = (worldPosition / TileSize).ToPoint();
+            return p.X >= 0 && p.Y >= 0 && p.X < _state.Dimensions.X && p.Y < _state.Dimensions.Y ? p : null;
+        }
+
+        public Point? GetTileAtScreenPosition(Vector2 screenPosition)
+            => GetTileAtWorldPosition(Camera.Project(screenPosition));
 
         public static string GetPlayerSymbol(int playerIndex) => playerIndex switch
         {
