@@ -119,7 +119,7 @@ namespace STOLON
                 currentPlayerStat,
                 cycleIndexStat,
                 turnIndexStat,
-                Stat.GetDivStat(5),
+                Stat.CreateDivider(5),
                 //Stat.GetTitleStat("Cycle Info \\/\\/"),
                 //new Stat("Bytes used", 0),
                 //new Stat("Abilities left", 0),

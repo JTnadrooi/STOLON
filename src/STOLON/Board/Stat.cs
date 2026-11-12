@@ -28,17 +28,17 @@
             return $"{{Label: {Label}, Content: {Content}}}";
         }
 
-        public static Stat GetReadyStat(string label, bool isReady)
+        public static Stat CreateReady(string label, bool isReady)
         {
             return new Stat(label, isReady ? "READY" : "NOT READY");
         }
 
-        public static Stat GetDivStat(int length = 5)
+        public static Stat CreateDivider(int length = 5)
         {
             return new Stat(new string('-', length), string.Empty);
         }
 
-        public static Stat GetTitleStat(string title)
+        public static Stat CreateTitle(string title)
         {
             return new Stat(title, string.Empty);
         }
