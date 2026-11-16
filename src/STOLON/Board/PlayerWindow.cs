@@ -30,7 +30,6 @@ namespace STOLON
 
         public WindowTab CurrentTab { get; set; }
         private StatsView _statsView;
-        private int _lastStatsUpdateMoveIndex;
 
         private ButterflyButton _butterflyButton;
 
@@ -49,8 +48,6 @@ namespace STOLON
             //    new TextureElement("activate_ability2", deps.Textures["UI\\Window\\window_button_unlock"]),
             //    new TextureElement("activate_ability3", deps.Textures["UI\\Window\\window_button_unlock"]),
             //], new Vector2(Size - CornerBlocksOrderContainer.ButtonSize * CornerBlocksOrderContainerColumnCount + CornerBlocksOrderContainerColumnCount, 0), CornerBlocksOrderContainerColumnCount);
-
-            _lastStatsUpdateMoveIndex = -1; // ensure stat update on first frame
 
             //_cornerBlocksOrderContainer = new CornerBlocksOrderContainer(deps.Input, [
             //    new TextElement("go_tab_1", "1", deps.Fonts.Medium),
@@ -81,13 +78,7 @@ namespace STOLON
                 Name += " (Current)";
             }
 
-            if (_board.State.CurrentMoveIndex != _lastStatsUpdateMoveIndex) // need to update stats
-            {
-                //Console.WriteLine("Updating stats (for entity)");
-                _statsView.SetStats(Entity.GetStats(_board.State));
-
-                _lastStatsUpdateMoveIndex = _board.State.CurrentMoveIndex;
-            }
+            _statsView.SetStats(Entity.GetStats(_board.State));
 
             if (_butterflyButton.IsLeftClicked || _butterflyButton.IsRightClicked)
             {

@@ -45,21 +45,21 @@ namespace STOLON
         public SiloEntity(EntityDefinition definition, ITexture2DCollection textures, IMoveProvider moveProvider) : base(definition, moveProvider)
         {
             LastAbilityUse = -100;
-            AbilityCooldown = 1; // after each ability use, 1 cycle must pass before it can be used again
+            AbilityCooldown = 2; // after each ability use, 2 turns must pass before it can be used again
 
             TurnBytesMax = 100;
         }
 
         public override bool HasWon(BoardState state)
         {
-            return IsWinOnCurrentMoveAllowed(state) && state.SearchFor(SearchTarget.GetDefaultTargets(), state.GetPlayerIndex(this));
+            return IsWinOnCurrentTurnAllowed(state) && state.SearchFor(SearchTarget.GetDefaultTargets(), state.GetPlayerIndex(this));
         }
 
         public override IMove[] GetAvailableMoves(BoardState state)
         {
             List<IMove> availableMoves = GravityAffectedMove.GetUniqueMoves(state).ToList();
 
-            if (GetCyclesUntilAbility(state) <= 0 && TurnBytesRemaining > ColumnDisableMove.TurnBytesRequired)
+            if (GetTurnsUntilAbility(state) <= 0 && TurnBytesRemaining > ColumnDisableMove.TurnBytesRequired)
             {
                 for (int i = 0; i < state.Dimensions.X; i++)
                 {
@@ -70,24 +70,22 @@ namespace STOLON
             return availableMoves.ToArray();
         }
 
-        private int GetCyclesUntilAbility(BoardState state)
-            => (LastAbilityUse + AbilityCooldown + 1) - (state.CurrentCycleIndex);
+        private int GetTurnsUntilAbility(BoardState state)
+            => (LastAbilityUse + AbilityCooldown + 1) - (state.CurrentTurnIndex);
 
-        private bool IsWinOnCurrentMoveAllowed(BoardState state)
+        private bool IsWinOnCurrentTurnAllowed(BoardState state)
         {
-            return GetCyclesUntilAbility(state) <= 0;
+            return GetTurnsUntilAbility(state) <= 0;
         }
 
         public override Stat[] GetStats(BoardState state)
         {
-            int cyclesUntilAbility = Math.Max(0, GetCyclesUntilAbility(state));
-            string abilityInContent = cyclesUntilAbility == 0 ? "READY" : cyclesUntilAbility.ToString();
-
-            string winnableTurnContent = IsWinOnCurrentMoveAllowed(state).ToString().ToUpper();
+            int turnsUntilAbility = Math.Max(0, GetTurnsUntilAbility(state));
+            string abilityInContent = turnsUntilAbility == 0 ? "READY" : turnsUntilAbility.ToString();
 
             return [
                 new Stat("Abilty in",  abilityInContent),
-                new Stat("Winnable turn",  winnableTurnContent),
+                new Stat("Winnable turn",  IsWinOnCurrentTurnAllowed(state)),
             ];
         }
 

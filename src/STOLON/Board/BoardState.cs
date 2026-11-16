@@ -54,6 +54,7 @@ namespace STOLON
             CurrentEntity.TurnBytesUsed = 0;
 
             Console.WriteLine("AA");
+            UpdateTiles(UpdateTilesFlags.Turn);
         }
 
         //public void GoPreviousPlayer()
@@ -156,7 +157,7 @@ namespace STOLON
             if (performer.TurnBytesUsed > performer.TurnBytesMax)
                 throw new InvalidOperationException($"Performer TurnBytesUsed ('{performer.TurnBytesUsed}') cannot be more than performer TurnBytesMax ('{performer.TurnBytesMax}').");
 
-            UpdateTiles(UpdateTilesFlags.Move | UpdateTilesFlags.Turn);
+            UpdateTiles(UpdateTilesFlags.Move);
         }
 
         private void UpdateTiles(UpdateTilesFlags flags)

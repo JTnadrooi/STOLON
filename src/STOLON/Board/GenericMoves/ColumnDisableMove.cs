@@ -20,7 +20,7 @@
 
             if (performer is SiloEntity silo)
             {
-                silo.LastAbilityUse = state.CurrentCycleIndex;
+                silo.LastAbilityUse = state.CurrentTurnIndex;
             }
 
             state.RegisterMove(this, performer, TurnBytesRequired);
