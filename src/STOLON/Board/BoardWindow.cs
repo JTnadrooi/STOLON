@@ -232,7 +232,7 @@ namespace STOLON
 
         private float ComputeDesiredOffset()
         {
-            if (InnerBounds.Width > 500)
+            if (InnerBounds.Width > 600)
                 return 0;
 
             float boardLeftNoOffset = _board.Camera.ScreenSize.X / 2 - _board.Camera.Position.X * _targetZoom;
