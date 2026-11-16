@@ -61,7 +61,7 @@ namespace STOLON
 
             Name = entity.Definition.Name + $"(Player {board.State.GetPlayerIndex(entity) + 1})";
 
-            AddButton(new CloseWindowButton(deps.Textures));
+            //AddButton(new CloseWindowButton(deps.Textures));
         }
 
         protected override void UpdateContents(int elapsedMilliseconds)
