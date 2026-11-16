@@ -186,8 +186,8 @@ namespace STOLON
         private readonly SamplerState _defaultSamplerState;
         private readonly Border _roundedBorder;
 
-        public const int DITHER_FRAME_COUNT = 5;
-        public const int DITHER_TEXTURE_SIZE = 32;
+        public const int DitherFrameCount = 5;
+        public const int DitherTextureSize = 32;
 
         public DrawingContext(
             IRichLogger logger,
@@ -231,7 +231,7 @@ namespace STOLON
             }
             _logger.Success();
 
-            _ditherAtlas = Texture2DAtlas.Create("dither_tile", _textures["UI\\dither_sheet-128"], DITHER_TEXTURE_SIZE, DITHER_TEXTURE_SIZE);
+            _ditherAtlas = Texture2DAtlas.Create("dither_tile", _textures["UI\\dither_sheet-128"], DitherTextureSize, DitherTextureSize);
             _screenshotCache = new Texture2D(STOLON.Instance.GraphicsDevice, STOLON.VWidth, STOLON.VHeight);
 
             if (!_config.GetBool("graphics.crt.enable")) DisableShader("Effects\\crt.mgfx");
@@ -692,24 +692,42 @@ namespace STOLON
             );
             DrawArea(filled, insideColor);
         }
+
         //public void DrawRectangle(RectangleF rectangle, Color? color = null, float thickness = Interface.LINE_WIDTH, float layerDepth = 0f)
         //    => _spriteBatch.DrawRectangle(rectangle, color, thickness, layerDepth);
 
-        public void DrawDither(Rectangle rectangle, float multiplierCoefficient, Color? color = null)
-            => DrawDither(new Vector2(rectangle.X, rectangle.Y), new Point(rectangle.Width, rectangle.Height), multiplierCoefficient, color);
-        public void DrawDither(Rectangle rectangle, int frame, Color? color = null)
-            => DrawDither(new Vector2(rectangle.X, rectangle.Y), new Point(rectangle.Width, rectangle.Height), frame, color);
-        public void DrawDither(Vector2 position, Point dimensions, float multiplierCoefficient, Color? color = null)
-            => DrawDither(position, dimensions, (int)(Math.Clamp(multiplierCoefficient, 0.000001f, 0.999999f) * DITHER_FRAME_COUNT), color);
-        public void DrawDither(Vector2 position, Point dimensions, int frame, Color? color = null)
+        public void DrawDither(Rectangle rectangle, float multiplierCoefficient, Color? color = null, Vector2? scale = null)
+    => DrawDither(new Vector2(rectangle.X, rectangle.Y), new Point(rectangle.Width, rectangle.Height), multiplierCoefficient, color, scale);
+        public void DrawDither(Rectangle rectangle, int frame, Color? color = null, Vector2? scale = null)
+            => DrawDither(new Vector2(rectangle.X, rectangle.Y), new Point(rectangle.Width, rectangle.Height), frame, color, scale);
+        public void DrawDither(Vector2 position, Point dimensions, float multiplierCoefficient, Color? color = null, Vector2? scale = null)
+            => DrawDither(position, dimensions, (int)(Math.Clamp(multiplierCoefficient, 0.000001f, 0.999999f) * DitherFrameCount), color, scale);
+        public void DrawDither(Vector2 position, Point dimensions, int frame, Color? color = null, Vector2? scale = null)
         {
-            if (dimensions.X % DITHER_TEXTURE_SIZE != 0 || dimensions.Y % DITHER_TEXTURE_SIZE != 0) throw new ArgumentOutOfRangeException(nameof(dimensions));
-            if (frame < 0 || frame >= DITHER_FRAME_COUNT) throw new ArgumentOutOfRangeException(nameof(frame));
-            for (int ox = 0; ox < dimensions.X; ox += _ditherAtlas[frame].Width)
-                for (int oy = 0; oy < dimensions.Y; oy += _ditherAtlas[frame].Height)
+            if (frame < 0 || frame >= DitherFrameCount) throw new ArgumentOutOfRangeException(nameof(frame));
+
+            scale = scale ?? Vector2.One;
+            if (scale.Value.X <= 0 || scale.Value.Y <= 0) throw new ArgumentOutOfRangeException(nameof(scale));
+
+            Texture2DRegion region = _ditherAtlas[frame];
+
+            // step is how many destination pixels each tile occupies
+            int stepX = Math.Max(1, (int)(region.Width * scale.Value.X));
+            int stepY = Math.Max(1, (int)(region.Height * scale.Value.Y));
+
+            for (int ox = 0; ox < dimensions.X; ox += stepX)
+                for (int oy = 0; oy < dimensions.Y; oy += stepY)
                 {
-                    Size size = new Size(Math.Min(_ditherAtlas[frame].Width, dimensions.X - ox), Math.Min(_ditherAtlas[frame].Height, dimensions.Y - oy));
-                    Draw(_ditherAtlas[frame].Texture, new Rectangle((int)position.X + ox, (int)position.Y + oy, size.Width, size.Height), sourceRectangle: new Rectangle(_ditherAtlas[frame].Bounds.Location, size), color: color ?? Color.White);
+                    int destW = Math.Min(stepX, dimensions.X - ox);
+                    int destH = Math.Min(stepY, dimensions.Y - oy);
+
+                    int srcW = Math.Min(region.Width, (int)Math.Ceiling(destW / scale.Value.X));
+                    int srcH = Math.Min(region.Height, (int)Math.Ceiling(destH / scale.Value.Y));
+
+                    Draw(region.Texture,
+                        new Rectangle((int)position.X + ox, (int)position.Y + oy, destW, destH),
+                        sourceRectangle: new Rectangle(region.Bounds.Location, new Size(srcW, srcH)),
+                        color: color ?? Color.White);
                 }
         }
 

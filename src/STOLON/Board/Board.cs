@@ -28,7 +28,7 @@ namespace STOLON
         public const int TileSize = 96;
         private const float HoverLerpSpeed = 0.15f;
         private const float AttributeLerpSpeed = 0.1f;
-        private const float DitherThreshold = 0.01f;
+        private const float DitherThreshold = 0.1f;
 
         public Board(ITexture2DCollection textures, IFont2DCollection fonts, BoardState initialState)
         {
@@ -140,7 +140,7 @@ namespace STOLON
 
                     if (_attributeDitherProgress[x, y] > DitherThreshold)
                     {
-                        drawingContext.DrawDither(tileWorldPos, new Point(TileSize, TileSize), _attributeDitherProgress[x, y], Color.White);
+                        drawingContext.DrawDither(tileWorldPos, new Point(TileSize, TileSize), _attributeDitherProgress[x, y], Color.White, scale: Camera.AntiScale);
                     }
                 }
             }
