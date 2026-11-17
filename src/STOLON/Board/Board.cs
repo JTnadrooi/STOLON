@@ -23,7 +23,7 @@ namespace STOLON
 
         private readonly float[,] _hoverProgress;
         private readonly float[,] _attributeDitherProgress;
-        private readonly TileAttributes[,] _previousAttributes;
+        private readonly TileAttributes[,] _previousVisualAttributes;
 
         public const int TileSize = 96;
         private const float HoverLerpSpeed = 0.15f;
@@ -40,11 +40,11 @@ namespace STOLON
 
             _hoverProgress = new float[initialState.Dimensions.X, initialState.Dimensions.Y];
             _attributeDitherProgress = new float[initialState.Dimensions.X, initialState.Dimensions.Y];
-            _previousAttributes = new TileAttributes[initialState.Dimensions.X, initialState.Dimensions.Y];
+            _previousVisualAttributes = new TileAttributes[initialState.Dimensions.X, initialState.Dimensions.Y];
 
             for (int x = 0; x < initialState.Dimensions.X; x++)
                 for (int y = 0; y < initialState.Dimensions.Y; y++)
-                    _previousAttributes[x, y] = initialState.Tiles[x, y].Attributes;
+                    _previousVisualAttributes[x, y] = GetVisualAttributes(initialState.Tiles[x, y].Attributes);
 
             Camera = new Camera2D()
             {
@@ -67,12 +67,12 @@ namespace STOLON
             for (int x = 0; x < _state.Dimensions.X; x++)
                 for (int y = 0; y < _state.Dimensions.Y; y++)
                 {
-                    TileAttributes currentAttributes = _state.Tiles[x, y].Attributes;
+                    TileAttributes currentVisualAttributes = GetVisualAttributes(_state.Tiles[x, y].Attributes);
 
-                    if (currentAttributes != _previousAttributes[x, y])
+                    if (currentVisualAttributes != _previousVisualAttributes[x, y])
                     {
                         _attributeDitherProgress[x, y] = 1f;
-                        _previousAttributes[x, y] = currentAttributes;
+                        _previousVisualAttributes[x, y] = currentVisualAttributes;
                     }
                     else if (_attributeDitherProgress[x, y] > DitherThreshold)
                     {
@@ -175,6 +175,12 @@ namespace STOLON
             Point p = (worldPosition / TileSize).ToPoint();
             return p.X >= 0 && p.Y >= 0 && p.X < _state.Dimensions.X && p.Y < _state.Dimensions.Y ? p : null;
         }
+
+        /// <summary>
+        /// Collapses some attributes into the same visual value to avoid certain flashes.
+        /// </summary>
+        private static TileAttributes GetVisualAttributes(TileAttributes attributes)
+            => (attributes & TileAttributes.Disabled) != 0 ? attributes | TileAttributes.Disabled : attributes;
 
         public Point? GetTileAtScreenPosition(Vector2 screenPosition)
             => GetTileAtWorldPosition(Camera.Project(screenPosition));
