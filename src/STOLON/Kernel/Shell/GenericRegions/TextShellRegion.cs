@@ -438,7 +438,7 @@ namespace STOLON
             else
                 mouseTextPos = null;
 
-            if (_input.IsMouseOn<Shell>() && _input.IsPressed(MouseButton.Left))
+            if (_input.Mouse.IsOn<Shell>() && _input.Mouse.IsPressed(MouseButton.Left))
             {
                 if (AllowCursorSelect)
                 {
@@ -447,7 +447,7 @@ namespace STOLON
                 }
             }
 
-            if (_input.IsMouseOn<Shell>() && _input.IsClicked(MouseButton.Left))
+            if (_input.Mouse.IsOn<Shell>() && _input.Mouse.IsClicked(MouseButton.Left))
             {
                 if (mouseTextPos is null || !TrySetCursor(mouseTextPos.Value))
                 {
@@ -461,7 +461,7 @@ namespace STOLON
                 if (_cursorSelection.Length > 0) _cursorSelection = NormalizedRange.Empty;
             }
 
-            if (!_input.IsMouseOn<Shell>() && _input.IsClicked(MouseButton.Left))
+            if (!_input.Mouse.IsOn<Shell>() && _input.Mouse.IsClicked(MouseButton.Left))
             {
                 Cursor = null;
             }

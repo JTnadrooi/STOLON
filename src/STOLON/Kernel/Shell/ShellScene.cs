@@ -36,10 +36,10 @@ namespace STOLON
 
         protected override void UpdateInterface(int elapsedMilliseconds)
         {
-            if (_input.IsPressed(Keys.LeftControl))
+            if (_input.Keyboard.IsPressed(Keys.LeftControl))
             {
-                if (_input.IsClicked(Keys.W)) _shell.WriteLine(new Random().Next().ToString());
-                if (_input.IsClicked(Keys.E)) _shell.Write(new Random().Next().ToString());
+                if (_input.Keyboard.IsClicked(Keys.W)) _shell.WriteLine(new Random().Next().ToString());
+                if (_input.Keyboard.IsClicked(Keys.E)) _shell.Write(new Random().Next().ToString());
             }
 
             _shell.Update(elapsedMilliseconds);

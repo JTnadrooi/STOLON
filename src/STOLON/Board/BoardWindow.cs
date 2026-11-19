@@ -51,7 +51,7 @@ namespace STOLON
                 {
                     Text = "End turn",
                     HoverText = "> End turn <",
-                    OnClick = () => window._shell.Command("tend" + (window._input.IsPressed(Keys.LeftShift) ? " --force" : string.Empty)),
+                    OnClick = () => window._shell.Command("tend" + (window._input.Keyboard.IsPressed(Keys.LeftShift) ? " --force" : string.Empty)),
                 };
 
                 _versusLeftButton = new TextButton(window._input, window._fonts.Medium)
@@ -251,30 +251,30 @@ namespace STOLON
 
             if (IsFocus && !_shell.IsTyping)
             {
-                if (_input.IsPressed(Keys.LeftShift))
+                if (_input.Keyboard.IsPressed(Keys.LeftShift))
                 {
-                    if (_input.IsPressed(Keys.D))
+                    if (_input.Keyboard.IsPressed(Keys.D))
                         _targetCameraPos.X += 1;
-                    if (_input.IsPressed(Keys.A))
+                    if (_input.Keyboard.IsPressed(Keys.A))
                         _targetCameraPos.X += -1;
 
-                    if (_input.IsPressed(Keys.W))
+                    if (_input.Keyboard.IsPressed(Keys.W))
                         _targetCameraPos.Y += 1;
-                    if (_input.IsPressed(Keys.S))
+                    if (_input.Keyboard.IsPressed(Keys.S))
                         _targetCameraPos.Y += -1;
                 }
 
-                if (_input.IsClicked(Keys.Space))
+                if (_input.Keyboard.IsClicked(Keys.Space))
                 {
-                    _shell.Command("tend" + (_input.IsPressed(Keys.LeftShift) ? " --force" : string.Empty));
+                    _shell.Command("tend" + (_input.Keyboard.IsPressed(Keys.LeftShift) ? " --force" : string.Empty));
                 }
             }
 
             _targetZoom = 0.3f * Math.Min((float)_board.Camera.Dimensions.X / BoardWindow.InitialSizeX, (float)_board.Camera.Dimensions.Y / BoardWindow.InitialSizeY);
-            //if (_input.IsPressed(MouseButton.Right)) _desiredCameraPos += (_input.PreviousMouse.Position - _input.CurrentMouse.Position).ToVector2(); // do this smarterly.
+            //if (_input.Mouse.IsPressed(MouseButton.Right)) _desiredCameraPos += (_input.PreviousMouse.Position - _input.CurrentMouse.Position).ToVector2(); // do this smarterly.
 
             float smoothness = 0.002f;
-            bool followMouse = _input.IsMouseOn(Board);
+            bool followMouse = _input.Mouse.IsOn(Board);
 
             _board.Camera.Zoom += (_targetZoom - _board.Camera.Zoom) * 0.1f + (followMouse ? 1 : 0) * smoothness;
             _board.Camera.Position += (_targetCameraPos - _board.Camera.Position) * 0.1f + (worldMousePos - _board.Camera.Position) * smoothness * 2.5f * (followMouse ? 1 : 0);
@@ -299,7 +299,7 @@ namespace STOLON
             if (currentEntity.HasWon(Board.State))
                 _shell.WriteLine("Winner!");
 
-            if (_input.IsMouseOn<Board>())
+            if (_input.Mouse.IsOn<Board>())
             {
                 Vector2 world = _input.Mouse.GetTransformedMousePosition(Transform * _board.Camera.Transform);
                 _board.HoveredTile = _board.GetTileAtWorldPosition(world);

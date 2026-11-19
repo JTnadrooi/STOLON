@@ -44,7 +44,7 @@ namespace STOLON
         {
             Sides mouseSides;
 
-            if (_input.IsClicked(MouseButton.Left) && _resizingSides == Sides.None && (mouseSides = _getResizeSides.Invoke()) != Sides.None)
+            if (_input.Mouse.IsClicked(MouseButton.Left) && _resizingSides == Sides.None && (mouseSides = _getResizeSides.Invoke()) != Sides.None)
             {
                 _resizeOrigin = _input.Mouse.Position;
                 _resizingSides = mouseSides;
@@ -52,7 +52,7 @@ namespace STOLON
                 _onResizeStart?.Invoke();
             }
 
-            if (!_input.IsPressed(MouseButton.Left))
+            if (!_input.Mouse.IsPressed(MouseButton.Left))
             {
                 _resizeOrigin = null;
                 _resizingSides = Sides.None;

@@ -42,7 +42,7 @@ namespace STOLON
                 _onDragStart?.Invoke();
             }
 
-            if (!_input.IsPressed(MouseButton.Left))
+            if (!_input.Mouse.IsPressed(MouseButton.Left))
             {
                 _initialOffset = null;
             }

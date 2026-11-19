@@ -171,10 +171,10 @@ namespace STOLON
 
                 _input.PostUpdate(elapsedMilliseconds);
 
-                if (_input.IsPressed(Keys.LeftControl))
+                if (_input.Keyboard.IsPressed(Keys.LeftControl))
                 {
-                    if (_input.IsClicked(Keys.F)) GoFullscreen();
-                    if (_input.IsClicked(Keys.S)) _drawingContext.Value.Screenshot();
+                    if (_input.Keyboard.IsClicked(Keys.F)) GoFullscreen();
+                    if (_input.Keyboard.IsClicked(Keys.S)) _drawingContext.Value.Screenshot();
                 }
             }
             base.Update(gameTime);

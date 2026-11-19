@@ -163,12 +163,12 @@ namespace STOLON
 
         public void Update(int elapsedMilliseconds)
         {
-            if (_input.IsClicked(MouseButton.Left))
+            if (_input.Mouse.IsClicked(MouseButton.Left))
             {
                 for (int i = _drawingOrder.Count - 1; i >= 0; i--) // topmost bottom
                 {
                     Window w = _drawingOrder[i];
-                    if (_input.IsMouseOn(w) && w.OuterBounds.Contains(_input.Mouse.Position))
+                    if (_input.Mouse.IsOn(w) && w.OuterBounds.Contains(_input.Mouse.Position))
                     {
                         w.Focus();
                         break;

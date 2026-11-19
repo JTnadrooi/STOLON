@@ -21,7 +21,7 @@ namespace STOLON
         public bool TryGetMoveCommand(BoardState state, [NotNullWhen(true)] out string? command)
         {
             BoardWindow window = (BoardWindow)_kernel.Windows.First(w => w is BoardWindow);
-            if (!_input.IsMouseOn<Board>())
+            if (!_input.Mouse.IsOn<Board>())
             {
                 command = null;
                 return false;

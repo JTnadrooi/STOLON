@@ -353,16 +353,16 @@ namespace STOLON
         private bool ShouldInitiateDrag()
         {
             return IsDraggable &&
-                _input.IsClicked(MouseButton.Left) &&
+                _input.Mouse.IsClicked(MouseButton.Left) &&
                 !IsLocked &&
-                _input.IsMouseOn(this) &&
+                _input.Mouse.IsOn(this) &&
                 !MaybeHoveringButton() &&
                 GetMouseSides() == Sides.None;
         }
 
         private Sides GetMouseSides()
         {
-            if (!(_input.IsMouseOn(this) || _input.IsMouseOn<Shell>()) || MaybeHoveringButton()) return Sides.None;
+            if (!(_input.Mouse.IsOn(this) || _input.Mouse.IsOn<Shell>()) || MaybeHoveringButton()) return Sides.None;
             if (!IsResizable) return Sides.None;
 
             Vector2 mousePos = _input.Mouse.Position;
@@ -385,7 +385,7 @@ namespace STOLON
 
         private bool CanMouseInitDrag()
         {
-            return _input.IsClicked(MouseButton.Left) &&
+            return _input.Mouse.IsClicked(MouseButton.Left) &&
                 !IsLocked &&
                 !MaybeHoveringButton();
         }
@@ -526,7 +526,7 @@ namespace STOLON
         public void Update(int elapsedMilliseconds)
         {
             bool foundButton = false; // it should not be possible to click two buttons at once anyways
-            bool isMouseOnThis = _input.IsMouseOn(this);
+            bool isMouseOnThis = _input.Mouse.IsOn(this);
 
             Position += new Vector2(((WiggleController)Controllers["wiggle"]).OnPixelDelta, 0f);
 
@@ -542,7 +542,7 @@ namespace STOLON
 
                     buttonInfo.Button.Hover(this);
 
-                    if (_input.IsClicked(MouseButton.Left))
+                    if (_input.Mouse.IsClicked(MouseButton.Left))
                         buttonInfo.Button.Click(this);
                 }
                 else
