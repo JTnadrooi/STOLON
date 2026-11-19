@@ -28,18 +28,6 @@ namespace STOLON
             }
         }
 
-        private static bool IsMoveAvailable(ReadOnlySpan<IMove> availableMoves, IMove candidate)
-        {
-            string candidateCommand = candidate.GetCommand();
-
-            foreach (IMove availableMove in availableMoves)
-            {
-                if (string.Equals(candidateCommand, availableMove.GetCommand(), StringComparison.OrdinalIgnoreCase)) return true;
-            }
-
-            return false;
-        }
-
         [KernelCommand("Places a token at the specified coordinates.", Aliases = ["@"], RequiredFlag = typeof(BoardCommandFlag))]
         public void PlaceAt(string coords)
         {
@@ -54,7 +42,7 @@ namespace STOLON
             Entity entity = flag.BoardWindow.Board.State.CurrentEntity;
             BoardState state = flag.BoardWindow.Board.State;
 
-            if (!IsMoveAvailable(entity.GetAvailableMoves(state), move))
+            if (!entity.GetAvailableMoves(state).Any(m => m.Equals(move)))
             {
                 _shell.WriteLine($"Move at '{coords}' is not available.");
                 flag.BoardWindow.Shortcuts.TriggerEndTurnWiggle();
@@ -93,7 +81,7 @@ namespace STOLON
                     Entity entity = flag.BoardWindow.Board.State.CurrentEntity;
                     BoardState state = flag.BoardWindow.Board.State;
 
-                    if (!IsMoveAvailable(entity.GetAvailableMoves(state), move))
+                    if (!entity.GetAvailableMoves(state).Any(m => m.Equals(move)))
                     {
                         _shell.WriteLine($"Ability on column '{column}' is not available.");
                         flag.BoardWindow.Shortcuts.TriggerEndTurnWiggle();

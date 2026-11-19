@@ -53,7 +53,7 @@ namespace STOLON
             CurrentTurnIndex++;
             CurrentEntity.TurnBytesUsed = 0;
 
-            Console.WriteLine("AA");
+            Console.WriteLine("Ended turn.");
             UpdateTiles(UpdateTilesFlags.Turn);
         }
 

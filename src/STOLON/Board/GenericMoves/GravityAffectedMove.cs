@@ -151,14 +151,8 @@
             return Origin.ToString();
         }
 
-        public static IMove[] GetUniqueMoves(BoardState state)
+        public static GravityAffectedMove[] GetMoves(BoardState state)
         {
-            if (state.CurrentEntity.TurnBytesRemaining < GravityAffectedMove.TurnBytesRequired)
-            {
-                return Array.Empty<IMove>();
-            }
-
-            HashSet<Point> seenOrigins = new HashSet<Point>();
             List<GravityAffectedMove> moves = new List<GravityAffectedMove>();
 
             for (int x = 0; x < state.Dimensions.X; x++)
@@ -170,9 +164,7 @@
                         continue;
 
                     GravityAffectedMove move = new GravityAffectedMove(origin.X, origin.Y);
-                    GravityAffectedMove normalized = move.GetNormalized(state);
-                    if (seenOrigins.Add(normalized.Origin))
-                        moves.Add(normalized);
+                    moves.Add(move);
                 }
             }
 

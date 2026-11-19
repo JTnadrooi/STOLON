@@ -57,7 +57,10 @@ namespace STOLON
 
         public override IMove[] GetAvailableMoves(BoardState state)
         {
-            List<IMove> availableMoves = GravityAffectedMove.GetUniqueMoves(state).ToList();
+            List<IMove> availableMoves = new List<IMove>();
+
+            if (state.CurrentEntity.TurnBytesRemaining >= GravityAffectedMove.TurnBytesRequired)
+                availableMoves.AddRange(GravityAffectedMove.GetMoves(state));
 
             if (GetTurnsUntilAbility(state) <= 0 && TurnBytesRemaining > ColumnDisableMove.TurnBytesRequired)
             {
