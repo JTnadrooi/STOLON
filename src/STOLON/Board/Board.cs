@@ -22,13 +22,11 @@ namespace STOLON
         private readonly BoardState _state;
 
         private readonly float[,] _hoverProgress;
-        private readonly float[,] _attributeDitherProgress;
+        private readonly FlashController[,] _attributeFlash;
         private readonly TileAttributes[,] _previousVisualAttributes;
 
         public const int TileSize = 96;
         private const float HoverLerpSpeed = 0.15f;
-        private const float AttributeLerpSpeed = 0.1f;
-        private const float DitherThreshold = 0.1f;
 
         public Board(ITexture2DCollection textures, IFont2DCollection fonts, BoardState initialState)
         {
@@ -39,12 +37,15 @@ namespace STOLON
             _state = initialState;
 
             _hoverProgress = new float[initialState.Dimensions.X, initialState.Dimensions.Y];
-            _attributeDitherProgress = new float[initialState.Dimensions.X, initialState.Dimensions.Y];
+            _attributeFlash = new FlashController[initialState.Dimensions.X, initialState.Dimensions.Y];
             _previousVisualAttributes = new TileAttributes[initialState.Dimensions.X, initialState.Dimensions.Y];
 
             for (int x = 0; x < initialState.Dimensions.X; x++)
                 for (int y = 0; y < initialState.Dimensions.Y; y++)
+                {
+                    _attributeFlash[x, y] = new FlashController();
                     _previousVisualAttributes[x, y] = GetVisualAttributes(initialState.Tiles[x, y].Attributes);
+                }
 
             Camera = new Camera2D()
             {
@@ -69,12 +70,12 @@ namespace STOLON
 
                     if (currentVisualAttributes != _previousVisualAttributes[x, y])
                     {
-                        _attributeDitherProgress[x, y] = 1f;
+                        _attributeFlash[x, y].Trigger();
                         _previousVisualAttributes[x, y] = currentVisualAttributes;
                     }
-                    else if (_attributeDitherProgress[x, y] > DitherThreshold)
+                    else
                     {
-                        _attributeDitherProgress[x, y] = MathHelper.Lerp(_attributeDitherProgress[x, y], 0f, AttributeLerpSpeed);
+                        _attributeFlash[x, y].Update(elapsedMilliseconds);
                     }
                 }
         }
@@ -136,9 +137,9 @@ namespace STOLON
                         drawingContext.DrawString(_fonts.Medium, Board.GetCoordsFromPoint(new Point(x, y)), tileWorldPos + new Vector2(10, 10), scale: Camera.AntiScale * (1f + _hoverProgress[x, y]));
                     }
 
-                    if (_attributeDitherProgress[x, y] > DitherThreshold)
+                    if (_attributeFlash[x, y].IsVisible)
                     {
-                        drawingContext.DrawDither(tileWorldPos, new Point(TileSize, TileSize), _attributeDitherProgress[x, y], Color.White, scale: Camera.AntiScale);
+                        drawingContext.DrawDither(tileWorldPos, new Point(TileSize, TileSize), _attributeFlash[x, y].Progress, Color.White, scale: Camera.AntiScale);
                     }
                 }
             }
