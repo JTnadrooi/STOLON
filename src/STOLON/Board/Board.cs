@@ -54,14 +54,12 @@ namespace STOLON
 
         public void Update(int elapsedMilliseconds)
         {
-            if (HoveredTile is not null)
-            {
-                for (int x = 0; x < _state.Dimensions.X; x++)
-                    for (int y = 0; y < _state.Dimensions.Y; y++)
-                    {
-                        _hoverProgress[x, y] = MathHelper.Lerp(_hoverProgress[x, y], (HoveredTile.Value.X == x && HoveredTile.Value.Y == y) ? 1f : 0f, HoverLerpSpeed);
-                    }
-            }
+            for (int x = 0; x < _state.Dimensions.X; x++)
+                for (int y = 0; y < _state.Dimensions.Y; y++)
+                {
+                    float target = (HoveredTile is not null && HoveredTile.Value.X == x && HoveredTile.Value.Y == y) ? 1f : 0f;
+                    _hoverProgress[x, y] = MathHelper.Lerp(_hoverProgress[x, y], target, HoverLerpSpeed);
+                }
 
             // attribute-change flash tracking
             for (int x = 0; x < _state.Dimensions.X; x++)
@@ -172,8 +170,12 @@ namespace STOLON
 
         public Point? GetTileAtWorldPosition(Vector2 worldPosition)
         {
-            Point p = (worldPosition / TileSize).ToPoint();
-            return p.X >= 0 && p.Y >= 0 && p.X < _state.Dimensions.X && p.Y < _state.Dimensions.Y ? p : null;
+            int tileX = (int)MathF.Floor(worldPosition.X / TileSize);
+            int tileY = (int)MathF.Floor(worldPosition.Y / TileSize);
+
+            return tileX >= 0 && tileY >= 0 && tileX < _state.Dimensions.X && tileY < _state.Dimensions.Y
+                ? new Point(tileX, tileY)
+                : null;
         }
 
         /// <summary>
