@@ -16,59 +16,43 @@ namespace STOLON
         }
 
         public bool TryGetMove(BoardState state, ReadOnlySpan<IMove> availableMoves, [NotNullWhen(true)] out IMove? pickedMove)
+            => throw new NotSupportedException("UserMoveProvider emit move commands via TryGetMoveCommand as they do not apply moves directly.");
+
+        public bool TryGetMoveCommand(BoardState state, [NotNullWhen(true)] out string? command)
         {
             BoardWindow window = (BoardWindow)_kernel.Windows.First(w => w is BoardWindow);
             if (!_input.IsMouseOn<Board>())
             {
-                pickedMove = null;
+                command = null;
                 return false;
             }
 
             Board board = window.Board;
             Vector2 worldMousePos = _input.Mouse.GetTransformedMousePosition(window.Transform * board.Camera.Transform);
+            Point? clickedTile = board.GetTileAtWorldPosition(worldMousePos);
 
-            foreach (IMove move in availableMoves)
+            if (clickedTile is null)
             {
-                switch (move)
-                {
-                    case GravityAffectedMove gravMove:
-                        Span<Point> path = gravMove.GetPath(state);
-                        foreach (Point pos in path)
-                        {
-                            if (state.TryGetTileAt(pos, out Tile? tile))
-                            {
-                                if (tile.Value.GetHitbox().Contains(worldMousePos))
-                                {
-                                    if (_input.Mouse.IsClicked(MouseButton.Left))
-                                    {
-                                        pickedMove = move;
-                                        return true;
-                                    }
-                                    break;
-                                }
-                            }
-                        }
-                        break;
-                    case ColumnDisableMove columnDisableMove:
-                        for (int y = 0; y < state.Dimensions.Y; y++)
-                        {
-                            if (state.Tiles[columnDisableMove.ColumnIndex, y].GetHitbox().Contains(worldMousePos))
-                            {
-                                if (_input.Mouse.IsClicked(MouseButton.Right))
-                                {
-                                    pickedMove = move;
-                                    return true;
-                                }
-                                break;
-                            }
-                        }
-                        break;
-                    default:
-                        break;
-                }
+                command = null;
+                return false;
             }
 
-            pickedMove = null;
+            if (_input.Mouse.IsClicked(MouseButton.Right) && state.CurrentEntity is SiloEntity)
+            {
+                command = state.CurrentEntity switch
+                {
+                    SiloEntity => new ColumnDisableMove(clickedTile.Value.X).GetCommand(),
+                    _ => throw new InvalidOperationException(),
+                };
+                return true;
+            }
+            else if (_input.Mouse.IsClicked(MouseButton.Left))
+            {
+                command = new GravityAffectedMove(clickedTile.Value.X, clickedTile.Value.Y).GetCommand();
+                return true;
+            }
+
+            command = null;
             return false;
         }
     }

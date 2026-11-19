@@ -79,8 +79,7 @@ namespace STOLON
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool TryGetTileAt(Point p, [NotNullWhen(true)] out Tile? tile)
         {
-            if (p.X >= 0 && p.X < Dimensions.X &&
-                p.Y >= 0 && p.Y < Dimensions.Y)
+            if (p.X >= 0 && p.X < Dimensions.X && p.Y >= 0 && p.Y < Dimensions.Y)
             {
                 tile = _tiles[p.X, p.Y];
                 return true;

@@ -279,40 +279,25 @@ namespace STOLON
             _board.Camera.Zoom += (_targetZoom - _board.Camera.Zoom) * 0.1f + (followMouse ? 1 : 0) * smoothness;
             _board.Camera.Position += (_targetCameraPos - _board.Camera.Position) * 0.1f + (worldMousePos - _board.Camera.Position) * smoothness * 2.5f * (followMouse ? 1 : 0);
 
-            Entity currentEntity = Board.State.CurrentEntity; // done to prevent Move.Apply changing it
-            ReadOnlySpan<IMove> availableMoves = currentEntity.GetAvailableMoves(Board.State);
-            if (currentEntity.MoveProvider.TryGetMove(Board.State, availableMoves, out IMove? move))
+            Entity currentEntity = Board.State.CurrentEntity;
+            if (currentEntity.MoveProvider is UserMoveProvider userProvider)
             {
-                if (currentEntity.MoveProvider is UserMoveProvider)
+                if (userProvider.TryGetMoveCommand(Board.State, out string? command))
                 {
-                    string? moveCommand = move.GetCommand();
-                    _shell.Command(moveCommand);
+                    _shell.Command(command);
                 }
-                else
+            }
+            else
+            {
+                ReadOnlySpan<IMove> availableMoves = currentEntity.GetAvailableMoves(Board.State);
+                if (currentEntity.MoveProvider.TryGetMove(Board.State, availableMoves, out IMove? move))
                 {
                     move.ApplyAndOnMove(Board.State, currentEntity);
                 }
-
-                if (currentEntity.HasWon(Board.State))
-                {
-                    _shell.WriteLine("Winner!");
-                }
             }
-            else if (currentEntity.MoveProvider is UserMoveProvider)
-            {
-                if (_input.Mouse.IsClicked(MouseButton.Left))
-                {
-                    if (_input.IsMouseOn<Board>())
-                        _shortcuts.TriggerEndTurnWiggle();
-                }
-                if (_input.Mouse.IsClicked(MouseButton.Right))
-                {
-                    if (_input.IsMouseOn<Board>())
-                        _shortcuts.TriggerEndTurnWiggle();
 
-                    TriggerFocusToPlayerWindow();
-                }
-            }
+            if (currentEntity.HasWon(Board.State))
+                _shell.WriteLine("Winner!");
 
             if (_input.IsMouseOn<Board>())
             {
