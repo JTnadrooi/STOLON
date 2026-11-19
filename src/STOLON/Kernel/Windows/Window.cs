@@ -177,15 +177,6 @@ namespace STOLON
             }
         }
 
-        //public Vector2 InnerPos
-        //{
-        //    get => _innerBounds.Location.ToVector2();
-        //    set
-        //    {
-        //        _innerBounds.Location = value.ToPoint(); wont work
-        //    }
-        //}
-
         public Vector2 Position // could be optimised by offsetting rectangles instead.
         {
             get => OuterBounds.Location.ToVector2();
@@ -266,6 +257,7 @@ namespace STOLON
                 v => OuterBounds = v,
                 () => Focus()));
             Controllers.Add("wiggle", new WiggleController());
+            Controllers.Add("flash", new FlashController());
 
             IsDraggable = true;
             IsResizable = true; // temp.
@@ -293,15 +285,12 @@ namespace STOLON
             Status = status;
         }
 
-        public void Wiggle() => ((WiggleController)Controllers["wiggle"]).Trigger();
+        public void TriggerWiggle() => ((WiggleController)Controllers["wiggle"]).Trigger();
+
+        public void TriggerFlash() => ((FlashController)Controllers["flash"]).Trigger();
 
         public void Resize(Sides sides, int newSize)
         {
-            //if ((sides & (Sides.Right | Sides.Left)) != 0 && OuterBounds.Width + newSize < (MinSize.Value.X ?? ) || )
-            //{
-
-            //}
-
             if ((sides & Sides.Right) != 0)
             {
                 OuterBounds = new Rectangle(OuterBounds.X, OuterBounds.Y, newSize, OuterBounds.Height);
@@ -624,6 +613,12 @@ namespace STOLON
             }
 
             drawingContext.DrawString(_nameFont, Name, OuterBounds.Location.ToVector2() + new Vector2(3, (int)(OuterBounds.Height - 15 + _nameFont.Dimensions.Y / 2 - 3)));
+
+            FlashController flash = (FlashController)Controllers["flash"];
+            if (flash.IsVisible)
+            {
+                drawingContext.DrawDither(OuterBounds.Location.ToVector2(), OuterBounds.Size, flash.Progress, Color.White);
+            }
 
             //if (_input.IsMouseFocus(this))
             //{

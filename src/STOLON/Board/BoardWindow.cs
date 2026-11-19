@@ -61,7 +61,7 @@ namespace STOLON
                     {
                         PlayerWindow playerWindow = _window.GetPlayerWindow(_window._board.State.Player1);
                         playerWindow.Focus();
-                        playerWindow.Wiggle();
+                        playerWindow.TriggerWiggle();
                     }
                 };
                 _versusRightButton = new TextButton(window._input, window._fonts.Medium)
@@ -71,7 +71,7 @@ namespace STOLON
                     {
                         PlayerWindow playerWindow = _window.GetPlayerWindow(_window._board.State.Player2);
                         playerWindow.Focus();
-                        playerWindow.Wiggle();
+                        playerWindow.TriggerWiggle();
                     }
                 };
             }
@@ -324,7 +324,7 @@ namespace STOLON
             PlayerWindow currentPlayerWindow = GetPlayerWindow(Board.State.CurrentEntity);
             currentPlayerWindow.CurrentTab = PlayerWindow.WindowTab.Stats;
             currentPlayerWindow.Focus();
-            currentPlayerWindow.Wiggle();
+            currentPlayerWindow.TriggerWiggle();
         }
 
         public PlayerWindow GetPlayerWindow(Entity player)
