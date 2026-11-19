@@ -506,18 +506,24 @@ namespace STOLON
             BoundRegion.LockWindow();
         }
 
-        public bool TryUnlock()
+        public bool TryUnlock(bool offset = true)
         {
             if (BoundRegion is null) return false;
 
-            return BoundRegion.TryUnlockWindow();
+            bool succes = BoundRegion.TryUnlockWindow();
+
+            if (succes) Position += new Vector2(10);
+
+            return succes;
         }
 
-        public void Unlock()
+        public void Unlock(bool offset = true)
         {
             if (BoundRegion is null) throw new InvalidOperationException("Can't unlock unbound region.");
 
             BoundRegion.UnlockWindow();
+
+            Position += new Vector2(10);
         }
 
         /// <summary>
@@ -576,6 +582,16 @@ namespace STOLON
                     TryLock();
                 else
                     TryUnlock();
+            }
+
+            if (BoundRegion is not null &&
+                _input.Mouse.IsDoubleClicked(MouseButton.Left) &&
+                IsMouseOnTitlebar())
+            {
+                if (IsLocked)
+                    TryUnlock();
+                else
+                    TryLock();
             }
 
             DrawTransform = Matrix.CreateTranslation(InnerBounds.Location.X, InnerBounds.Location.Y, 0);

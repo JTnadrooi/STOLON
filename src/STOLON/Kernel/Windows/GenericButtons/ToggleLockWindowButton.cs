@@ -32,7 +32,6 @@
             if (Window.IsLocked)
             {
                 Window.Unlock();
-                Window.Position += new Vector2(10);
             }
             else Window.Lock();
         }

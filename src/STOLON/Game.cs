@@ -22,6 +22,7 @@ namespace STOLON
         public Point DesiredDimensions => new Point(AspectRatioX * _desiredModifier, AspectRatioY * _desiredModifier);
         public Point ScreenCenter => new Point(VWidth / 2, VHeight / 2);
         public float ScreenScale { get; private set; }
+        public int ElapsedMs { get; private set; }
 
         public GraphicsDeviceManager GraphicsDeviceManager => _graphics;
 
@@ -159,6 +160,7 @@ namespace STOLON
         protected override void Update(GameTime gameTime)
         {
             int elapsedMilliseconds = gameTime.ElapsedGameTime.Milliseconds;
+            ElapsedMs += elapsedMilliseconds;
 
             if (IsActive)
             {
