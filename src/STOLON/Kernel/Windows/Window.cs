@@ -163,6 +163,20 @@ namespace STOLON
             }
         }
 
+        public Rectangle TitlebarBounds
+        {
+            get
+            {
+                int titlebarHeight = WindowButton.Size + ButtonSpacing * 2;
+                return new Rectangle(
+                    OuterBounds.X,
+                    OuterBounds.Y + OuterBounds.Height - titlebarHeight,
+                    OuterBounds.Width,
+                    titlebarHeight
+                );
+            }
+        }
+
         //public Vector2 InnerPos
         //{
         //    get => _innerBounds.Location.ToVector2();
@@ -354,9 +368,9 @@ namespace STOLON
         {
             return IsDraggable &&
                 _input.Mouse.IsClicked(MouseButton.Left) &&
+                !_input.Mouse.IsDoubleClicked(MouseButton.Left) &&
                 !IsLocked &&
-                _input.Mouse.IsOn(this) &&
-                !MaybeHoveringButton() &&
+                IsMouseOnTitlebar() &&
                 GetMouseSides() == Sides.None;
         }
 
@@ -424,6 +438,11 @@ namespace STOLON
             ).ToArray();
 
             _maybeButtonsBounds = GetMaybeButtonBounds();
+        }
+
+        private bool IsMouseOnTitlebar()
+        {
+            return TitlebarBounds.Contains(_input.Mouse.Position) && !MaybeHoveringButton();
         }
 
         protected void AddButton<TButton>(TButton button) where TButton : WindowButton
