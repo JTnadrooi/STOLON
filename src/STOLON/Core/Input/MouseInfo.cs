@@ -1,5 +1,48 @@
 ﻿namespace STOLON
 {
+    public struct DoubleClickTracker
+    {
+        public const int DefaultDoubleClickTimeMs = 400;
+        public const float DefaultMaxDistanceSquared = 16f; // 4px radius
+
+        private int _lastClickMs;
+        private Vector2 _lastClickPos;
+        private bool _hasLastClick;
+
+        public readonly bool HasLastClick => _hasLastClick;
+
+        /// <summary>
+        /// Registers a click and returns true if it completed a double-click. After a successful double-click the tracker resets.
+        /// </summary>
+        public bool RegisterClick(Vector2 pos, int currentMs)
+        {
+            bool isDouble = _hasLastClick
+                && (currentMs - _lastClickMs) <= DefaultDoubleClickTimeMs
+                && Vector2.DistanceSquared(pos, _lastClickPos) <= DefaultMaxDistanceSquared;
+
+            if (isDouble)
+            {
+                Reset();
+            }
+            else
+            {
+                _hasLastClick = true;
+                _lastClickMs = currentMs;
+                _lastClickPos = pos;
+            }
+
+            return isDouble;
+        }
+
+        public void Update(int currentMs)
+        {
+            if (_hasLastClick && (currentMs - _lastClickMs) > DefaultDoubleClickTimeMs)
+                _hasLastClick = false;
+        }
+
+        public void Reset() => _hasLastClick = false;
+    }
+
     public sealed class MouseInfo : IUpdatable
     {
         private readonly Lazy<DrawingContext> _drawingContext;
@@ -12,6 +55,9 @@
 
         private IDrawable? _hovered;
         private readonly List<IDrawable> _hoveredAncestors;
+
+        private readonly DoubleClickTracker[] _doubleClickTrackers;
+        private readonly bool[] _isDoubleClicked;
 
         private const int MaxDrawables = 128;
 
@@ -32,6 +78,11 @@
             _drawingContext = drawingContext;
 
             _hoveredAncestors = new List<IDrawable>();
+
+            int mouseButtons = Enum.GetValues<MouseButton>().Length;
+
+            _doubleClickTrackers = new DoubleClickTracker[mouseButtons];
+            _isDoubleClicked = new bool[mouseButtons];
 
             Cursor = MouseCursor.Arrow;
         }
@@ -81,6 +132,25 @@
             ScrollDelta = _currentState.ScrollWheelValue - _previousState.ScrollWheelValue;
 
             _isOnScreen = !STOLON.Instance.GraphicsDevice.Viewport.Bounds.Contains(_currentState.Position);
+
+            for (int i = 0; i < _doubleClickTrackers.Length; i++)
+            {
+                ref DoubleClickTracker tracker = ref _doubleClickTrackers[i];
+                tracker.Update(STOLON.Instance.ElapsedMs);
+                _isDoubleClicked[i] = IsClicked((MouseButton)i) && tracker.RegisterClick(Position, STOLON.Instance.ElapsedMs);
+            }
+        }
+
+        /// <summary>
+        /// Resets double-click state.
+        /// </summary>
+        public void ResetDoubleClicks()
+        {
+            for (int i = 0; i < _doubleClickTrackers.Length; i++)
+            {
+                _doubleClickTrackers[i].Reset();
+                _isDoubleClicked[i] = false;
+            }
         }
 
         /// <summary>
@@ -136,6 +206,18 @@
         public bool IsPressed(MouseButton button) => IsPressedImpl(_currentState, button);
 
         public bool IsClicked(MouseButton button) => IsPressedImpl(_currentState, button) && !IsPressedImpl(_previousState, button);
+
+        /// <summary>
+        /// Uses <see cref="DoubleClickTracker.DefaultDoubleClickTimeMs"/> and <see cref="DoubleClickTracker.DefaultMaxDistanceSquared"/>.
+        /// </summary>
+        public bool IsDoubleClicked(MouseButton button)
+        {
+            int index = (int)button;
+            if ((uint)index >= (uint)_isDoubleClicked.Length)
+                throw new InvalidOperationException();
+
+            return _isDoubleClicked[index];
+        }
 
         public bool IsOn<TElement>() where TElement : class, IDrawable
         {
