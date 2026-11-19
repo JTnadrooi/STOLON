@@ -68,7 +68,7 @@ namespace STOLON
             Tile[,] resultTiles = new Tile[_tiles.GetLength(0), _tiles.GetLength(1)];
             for (int x = 0; x < _dimensions.X; x++)
                 for (int y = 0; y < _dimensions.Y; y++)
-                    resultTiles[x, y] = _tiles[x, y].Clone();
+                    resultTiles[x, y] = _tiles[x, y];
 
             return new BoardState(resultTiles, _player1.NodeCopy(), _player2.NodeCopy(), _currentPlayerIndex);
         }

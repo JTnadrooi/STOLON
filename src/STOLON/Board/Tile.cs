@@ -2,7 +2,7 @@
 
 namespace STOLON
 {
-    public readonly struct Tile : ICloneable
+    public readonly struct Tile
     {
         public Point Position { get; } // never changes, the rest is free to change though. It's cheaper to not allocate a new Tile every time a Tile changes.
         public TileAttributes Attributes { get; }
@@ -45,11 +45,6 @@ namespace STOLON
         {
             return new Rectangle(Position * new Point(Board.TileSize), new Point(Board.TileSize));
         }
-
-        // for multithread magic.
-        public Tile Clone() => new Tile(Position, Attributes);
-
-        object ICloneable.Clone() => Clone();
 
         public override string ToString()
         {
