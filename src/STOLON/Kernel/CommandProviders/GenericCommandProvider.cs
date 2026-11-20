@@ -22,7 +22,11 @@ namespace STOLON
         [KernelCommand(".", Id = "flag", IsExternal = true)]
         public void GetActiveFlag()
         {
-            _shell.WriteLine(_commandManager.ActiveFlag?.ToString() ?? "No flag active.");
+            if (_commandManager.ActiveFlag is not null)
+            {
+                _shell.WriteLine(_commandManager.ActiveFlag.ToString()!);
+            }
+            else throw new CommandException("No flag active.");
         }
 
         [KernelCommand(".", Id = "entity", Aliases = ["e"])]

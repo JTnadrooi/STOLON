@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -37,7 +38,14 @@ namespace STOLON
         {
             try
             {
-                result = Engine.Execute(command);
+                try
+                {
+                    result = Engine.Execute(command);
+                }
+                catch (TargetInvocationException e)
+                {
+                    throw e.InnerException!;
+                }
 
                 if (!result.IsVoid)
                 {
@@ -52,7 +60,7 @@ namespace STOLON
             }
             catch (CommandException e)
             {
-                _shell.Value.WriteLine(e.Message);
+                _shell.Value.WriteLine("EX: " + e.Message);
             }
 
             result = null;

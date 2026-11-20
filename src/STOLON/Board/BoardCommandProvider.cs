@@ -24,7 +24,7 @@ namespace STOLON
         {
             if (!flag.IsCurrentEntityUserControlled)
             {
-                throw new InvalidOperationException("Current entity is not user controlled.");
+                throw new CommandException("Current entity is not user controlled.");
             }
         }
 
@@ -44,15 +44,14 @@ namespace STOLON
 
             if (!entity.GetAvailableMoves(state).Any(m => m.Equals(move)))
             {
-                _shell.WriteLine($"Move at '{coords}' is not available.");
                 flag.BoardWindow.Shortcuts.TriggerEndTurnWiggle();
-                return;
+                throw new CommandException($"Move at '{coords}' is not available.");
             }
 
             if (entity.TurnBytesRemaining < GravityAffectedMove.TurnBytesRequired)
             {
-                _shell.WriteLine($"Not enough bytes remaining.");
                 flag.BoardWindow.Shortcuts.TriggerEndTurnWiggle();
+                throw new CommandException($"Not enough bytes remaining.");
             }
             else
             {
@@ -83,16 +82,15 @@ namespace STOLON
 
                     if (!entity.GetAvailableMoves(state).Any(m => m.Equals(move)))
                     {
-                        _shell.WriteLine($"Ability on column '{column}' is not available.");
                         flag.BoardWindow.Shortcuts.TriggerEndTurnWiggle();
                         flag.BoardWindow.TriggerFocusToPlayerWindow();
-                        return;
+                        throw new CommandException($"Ability on column '{column}' is not available.");
                     }
 
                     if (entity.TurnBytesRemaining < ColumnDisableMove.TurnBytesRequired)
                     {
-                        _shell.WriteLine($"Not enough bytes remaining.");
                         flag.BoardWindow.Shortcuts.TriggerEndTurnWiggle();
+                        throw new CommandException($"Not enough bytes remaining.");
                     }
                     else
                     {
@@ -102,7 +100,7 @@ namespace STOLON
                     }
                     break;
                 default:
-                    throw new InvalidOperationException("Ability not supported.");
+                    throw new CommandException("Ability not supported.");
             }
         }
 
@@ -124,9 +122,8 @@ namespace STOLON
             }
             else
             {
-                _shell.WriteLine($"Could not end turn as no bytes where used. Use the '--force' flag to bypass this check.");
+                throw new CommandException($"Could not end turn as no bytes where used. Use the '--force' flag to bypass this check.");
             }
-
         }
     }
 }
