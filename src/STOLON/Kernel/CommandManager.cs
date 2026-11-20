@@ -1,6 +1,7 @@
 ﻿using AsitLib.CommandLine;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -32,16 +33,18 @@ namespace STOLON
             ActiveFlag = null;
         }
 
-        public void Execute(string command)
+        public bool TryExecute(string command, [NotNullWhen(true)] out CommandResult? result)
         {
             try
             {
-                CommandResult result = Engine.Execute(command);
+                result = Engine.Execute(command);
 
                 if (!result.IsVoid)
                 {
                     _shell.Value.WriteLine(result.ToOutputString());
                 }
+
+                return true;
             }
             catch (CommandNotFoundException e)
             {
@@ -51,6 +54,9 @@ namespace STOLON
             {
                 _shell.Value.WriteLine(e.Message);
             }
+
+            result = null;
+            return false;
         }
 
         public TFlag SetFlag<TFlag>() where TFlag : CommandFlag, new() => (TFlag)SetFlag(typeof(TFlag));

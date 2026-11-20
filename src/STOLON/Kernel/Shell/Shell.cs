@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+﻿using AsitLib.CommandLine;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 
 namespace STOLON
@@ -261,7 +262,8 @@ namespace STOLON
             UpdateRegionPositions(false);
         }
 
-        public void Command(string command) => EnsureLastRegionIsTextRegion().Command(command);
+        public void Command(string command) => EnsureLastRegionIsTextRegion().TryCommand(command, out _);
+        public bool TryCommand(string command, [NotNullWhen(true)] out CommandResult? result) => EnsureLastRegionIsTextRegion().TryCommand(command, out result);
 
         public int GetMaxScrollAmount()
         {

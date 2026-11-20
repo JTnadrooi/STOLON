@@ -381,12 +381,12 @@ namespace STOLON
 
         #endregion
 
-        public void Command(string command)
+        public bool TryCommand(string command, [NotNullWhen(true)] out CommandResult? result)
         {
             ClearInput();
             Input(command);
             command = GetInputAsProcessing();
-            _commandManager.Execute(command);
+            return _commandManager.TryExecute(command, out result);
         }
 
         public string GetInput()
@@ -594,7 +594,7 @@ namespace STOLON
                     break;
                 case '\r':
                     string command = GetInputAsProcessing();
-                    _commandManager.Execute(command);
+                    _commandManager.TryExecute(command, out _);
                     break;
                 default:
                     int insertPos = Cursor.Value.IsPostText ? _buffer.Length : Cursor.Value.Index;
