@@ -484,35 +484,30 @@ namespace STOLON
         public bool TryLock()
         {
             if (BoundRegion is null) return false;
-
-            return BoundRegion.TryLockWindow();
+            if (!BoundRegion.TryLockWindow()) return false;
+            TriggerFlash();
+            return true;
         }
 
         public void Lock()
         {
-            if (BoundRegion is null) throw new InvalidOperationException("Can't lock unbound region.");
-
-            BoundRegion.LockWindow();
+            if (!TryLock())
+                throw new InvalidOperationException("Cannot lock window: window is not bound to a region, or is already locked.");
         }
 
-        public bool TryUnlock(bool offset = true)
+        public bool TryUnlock()
         {
             if (BoundRegion is null) return false;
-
-            bool succes = BoundRegion.TryUnlockWindow();
-
-            if (succes) Position += new Vector2(10);
-
-            return succes;
+            if (!BoundRegion.TryUnlockWindow()) return false;
+            Position += new Vector2(10);
+            TriggerFlash();
+            return true;
         }
 
-        public void Unlock(bool offset = true)
+        public void Unlock()
         {
-            if (BoundRegion is null) throw new InvalidOperationException("Can't unlock unbound region.");
-
-            BoundRegion.UnlockWindow();
-
-            Position += new Vector2(10);
+            if (!TryUnlock())
+                throw new InvalidOperationException("Cannot unlock window: window is not bound to a region, or is not locked.");
         }
 
         /// <summary>
