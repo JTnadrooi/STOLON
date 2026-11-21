@@ -137,10 +137,7 @@ namespace STOLON
                         drawingContext.DrawString(_fonts.Medium, Board.GetCoordsFromPoint(new Point(x, y)), tileWorldPos + new Vector2(10, 10), scale: Camera.AntiScale * (1f + _hoverProgress[x, y]));
                     }
 
-                    if (_attributeFlash[x, y].IsVisible)
-                    {
-                        drawingContext.DrawDither(tileWorldPos, new Point(TileSize, TileSize), _attributeFlash[x, y].Progress, Color.White, scale: Camera.AntiScale);
-                    }
+                    drawingContext.DrawFlash(_attributeFlash[x, y], tileWorldPos, new Point(TileSize, TileSize), Color.White, scale: Camera.AntiScale);
                 }
             }
 

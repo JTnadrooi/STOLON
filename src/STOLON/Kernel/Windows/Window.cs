@@ -608,12 +608,7 @@ namespace STOLON
             }
 
             drawingContext.DrawString(_nameFont, Name, OuterBounds.Location.ToVector2() + new Vector2(3, (int)(OuterBounds.Height - 15 + _nameFont.Dimensions.Y / 2 - 3)));
-
-            FlashController flash = (FlashController)Controllers["flash"];
-            if (flash.IsVisible)
-            {
-                drawingContext.DrawDither(OuterBounds.Location.ToVector2(), OuterBounds.Size, flash.Progress, Color.White);
-            }
+            drawingContext.DrawFlash((FlashController)Controllers["flash"], OuterBounds);
 
             //if (_input.IsMouseFocus(this))
             //{

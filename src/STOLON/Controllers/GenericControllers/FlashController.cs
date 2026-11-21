@@ -34,4 +34,39 @@
                 Progress = MathHelper.Lerp(Progress, 0f, LerpSpeed);
         }
     }
+
+    public static class FlashControllerDrawingExtensions
+    {
+        public static void DrawFlash(this DrawingContext drawingContext, FlashController flash, Rectangle bounds, Color? color = null, Vector2? scale = null)
+        {
+            if (flash.IsVisible)
+            {
+                drawingContext.DrawDither(bounds, flash.Progress, color ?? Color.White, scale);
+            }
+        }
+
+        public static void DrawFlash(this DrawingContext drawingContext, FlashController flash, Rectangle bounds, int frame, Color? color = null, Vector2? scale = null)
+        {
+            if (flash.IsVisible)
+            {
+                drawingContext.DrawDither(bounds, frame, color ?? Color.White, scale);
+            }
+        }
+
+        public static void DrawFlash(this DrawingContext drawingContext, FlashController flash, Vector2 position, Point dimensions, Color? color = null, Vector2? scale = null)
+        {
+            if (flash.IsVisible)
+            {
+                drawingContext.DrawDither(position, dimensions, flash.Progress, color ?? Color.White, scale);
+            }
+        }
+
+        public static void DrawFlash(this DrawingContext drawingContext, FlashController flash, Vector2 position, Point dimensions, int frame, Color? color = null, Vector2? scale = null)
+        {
+            if (flash.IsVisible)
+            {
+                drawingContext.DrawDither(position, dimensions, frame, color ?? Color.White, scale);
+            }
+        }
+    }
 }
