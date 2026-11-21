@@ -42,16 +42,15 @@ namespace STOLON
             Entity entity = flag.BoardWindow.Board.State.CurrentEntity;
             BoardState state = flag.BoardWindow.Board.State;
 
-            if (!entity.GetAvailableMoves(state).Any(m => m.Equals(move)))
-            {
-                flag.BoardWindow.Shortcuts.TriggerEndTurnWiggle();
-                throw new CommandException($"Move at '{coords}' is not available.");
-            }
-
             if (entity.TurnBytesRemaining < GravityAffectedMove.TurnBytesRequired)
             {
                 flag.BoardWindow.Shortcuts.TriggerEndTurnWiggle();
-                throw new CommandException($"Not enough bytes remaining.");
+                throw new NotEnoughBytesForMoveCommandException();
+            }
+            else if (!entity.GetAvailableMoves(state).Any(m => m.Equals(move)))
+            {
+                //flag.BoardWindow.Shortcuts.TriggerEndTurnWiggle();
+                throw new InvalidMoveCommandException($"Move at '{coords}' is not available.");
             }
             else
             {
@@ -84,13 +83,13 @@ namespace STOLON
                     {
                         flag.BoardWindow.Shortcuts.TriggerEndTurnWiggle();
                         flag.BoardWindow.TriggerFocusToPlayerWindow();
-                        throw new CommandException($"Ability on column '{column}' is not available.");
+                        throw new InvalidMoveCommandException($"Ability on column '{column}' is not available.");
                     }
 
                     if (entity.TurnBytesRemaining < ColumnDisableMove.TurnBytesRequired)
                     {
                         flag.BoardWindow.Shortcuts.TriggerEndTurnWiggle();
-                        throw new CommandException($"Not enough bytes remaining.");
+                        throw new NotEnoughBytesForMoveCommandException($"Not enough bytes remaining.");
                     }
                     else
                     {
@@ -100,7 +99,7 @@ namespace STOLON
                     }
                     break;
                 default:
-                    throw new CommandException("Ability not supported.");
+                    throw new InvalidMoveCommandException("Ability not supported.");
             }
         }
 

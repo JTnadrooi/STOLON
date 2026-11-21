@@ -34,7 +34,7 @@ namespace STOLON
             ActiveFlag = null;
         }
 
-        public bool TryExecute(string command, [NotNullWhen(true)] out CommandResult? result)
+        public bool TryExecute(string command, [NotNullWhen(true)] out CommandResult? result, [NotNullWhen(false)] out CommandException? commandException)
         {
             try
             {
@@ -52,14 +52,17 @@ namespace STOLON
                     _shell.Value.WriteLine(result.ToOutputString());
                 }
 
+                commandException = null;
                 return true;
             }
             catch (CommandNotFoundException e)
             {
+                commandException = e;
                 _shell.Value.WriteLine($"'{e.CommandId}' is not recognized as an internal or external command, operable program or batch file.");
             }
             catch (CommandException e)
             {
+                commandException = e;
                 _shell.Value.WriteLine("EX: " + e.Message);
             }
 

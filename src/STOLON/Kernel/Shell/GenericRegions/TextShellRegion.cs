@@ -381,14 +381,6 @@ namespace STOLON
 
         #endregion
 
-        public bool TryCommand(string command, [NotNullWhen(true)] out CommandResult? result)
-        {
-            ClearInput();
-            Input(command);
-            command = GetInputAsProcessing();
-            return _commandManager.TryExecute(command, out result);
-        }
-
         public string GetInput()
         {
             if (!_hasInputLine) throw new InvalidOperationException("Cannot get input for textregion without an input line.");
@@ -398,7 +390,7 @@ namespace STOLON
             return _buffer.Text.Substring(start, length);
         }
 
-        private void ClearInput()
+        public void ClearInput()
         {
             if (!_hasInputLine) throw new InvalidOperationException("Cannot clear input for textregion without an input line.");
             int deleteStart = ReadonlyRange.End;
@@ -594,7 +586,7 @@ namespace STOLON
                     break;
                 case '\r':
                     string command = GetInputAsProcessing();
-                    _commandManager.TryExecute(command, out _);
+                    _commandManager.TryExecute(command, out _, out _);
                     break;
                 default:
                     int insertPos = Cursor.Value.IsPostText ? _buffer.Length : Cursor.Value.Index;

@@ -262,8 +262,15 @@ namespace STOLON
             UpdateRegionPositions(false);
         }
 
-        public void Command(string command) => EnsureLastRegionIsTextRegion().TryCommand(command, out _);
-        public bool TryCommand(string command, [NotNullWhen(true)] out CommandResult? result) => EnsureLastRegionIsTextRegion().TryCommand(command, out result);
+        public void Command(string command) => TryCommand(command, out _, out _);
+        public bool TryCommand(string command, [NotNullWhen(true)] out CommandResult? result, [NotNullWhen(false)] out CommandException? commandException)
+        {
+            TextShellRegion textRegion = EnsureLastRegionIsTextRegion();
+            textRegion.ClearInput();
+            textRegion.Input(command);
+            command = textRegion.GetInputAsProcessing();
+            return _commandManager.TryExecute(command, out result, out commandException);
+        }
 
         public int GetMaxScrollAmount()
         {

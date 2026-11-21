@@ -1,4 +1,5 @@
-﻿using MonoGame.Extended;
+﻿using AsitLib.CommandLine;
+using MonoGame.Extended;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -44,14 +45,26 @@ namespace STOLON
                 {
                     Text = "Check win",
                     HoverText = "> Check win <",
-                    OnClick = () => window._shell.Command("chwin"),
+                    OnClick = () =>
+                    {
+                        if (!window._shell.TryCommand("chwin", out _, out _))
+                        {
+                            _checkWinButton.TriggerWiggle();
+                        }
+                    }
                 };
 
                 _endTurnButton = new TextButton(window._input, window._fonts.Medium)
                 {
                     Text = "End turn",
                     HoverText = "> End turn <",
-                    OnClick = () => window._shell.Command("tend" + (window._input.Keyboard.IsPressed(Keys.LeftShift) ? " --force" : string.Empty)),
+                    OnClick = () =>
+                    {
+                        if (!window._shell.TryCommand("tend" + (window._input.Keyboard.IsPressed(Keys.LeftShift) ? " --force" : string.Empty), out _, out _))
+                        {
+                            TriggerEndTurnWiggle();
+                        }
+                    }
                 };
 
                 _versusLeftButton = new TextButton(window._input, window._fonts.Medium)
@@ -61,7 +74,7 @@ namespace STOLON
                     {
                         PlayerWindow playerWindow = _window.GetPlayerWindow(_window._board.State.Player1);
                         playerWindow.Focus();
-                        playerWindow.TriggerWiggle();
+                        playerWindow.TriggerFlash();
                     }
                 };
                 _versusRightButton = new TextButton(window._input, window._fonts.Medium)
@@ -71,7 +84,7 @@ namespace STOLON
                     {
                         PlayerWindow playerWindow = _window.GetPlayerWindow(_window._board.State.Player2);
                         playerWindow.Focus();
-                        playerWindow.TriggerWiggle();
+                        playerWindow.TriggerFlash();
                     }
                 };
             }
