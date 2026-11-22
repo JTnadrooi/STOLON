@@ -163,7 +163,9 @@ namespace STOLON
 
             if (HoveredTile is not null)
             {
-                _attributeListbox.Draw(drawingContext);
+                //_attributeListbox.Draw(drawingContext);
+                _attributeListbox.Position = Vector2.Transform(_attributeListbox.Position, original);
+                drawingContext.QueueForPostDraw(_attributeListbox);
             }
         }
 

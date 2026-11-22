@@ -186,8 +186,12 @@ namespace STOLON
         private readonly SamplerState _defaultSamplerState;
         private readonly Border _roundedBorder;
 
+        private IDrawable[] _postDrawBuffer;
+        private int _postDrawCount;
+
         public const int DitherFrameCount = 5;
         public const int DitherTextureSize = 32;
+        public const int PostDrawBufferSize = 32;
 
         public DrawingContext(
             IRichLogger logger,
@@ -209,6 +213,7 @@ namespace STOLON
             SpriteBatch = new SpriteBatch(STOLON.Instance.GraphicsDevice);
 
             _graphics = STOLON.Instance.GraphicsDevice;
+            _postDrawBuffer = new IDrawable[PostDrawBufferSize];
 
             _vrt1 = GetVirtual();
             _vrt2 = GetVirtual();
@@ -436,6 +441,16 @@ namespace STOLON
 #pragma warning restore CS0612
         }
 
+        /// <summary>
+        ///  Queues a <see cref="IDrawable"/> to be drawn after most other elements have finished drawing. This only has effect for a single draw cycle.
+        /// </summary>
+        public void QueueForPostDraw(IDrawable drawable)
+        {
+            if (_postDrawCount == _postDrawBuffer.Length)
+                throw new InvalidOperationException("Cannot queue more drawables for post draw.");
+            _postDrawBuffer[_postDrawCount++] = drawable;
+        }
+
         public void DisableShader(string name)
         {
             if (!_shaderDict[name].IsEnabled)
@@ -525,6 +540,11 @@ namespace STOLON
 
         public void EndScene()
         {
+            for (int i = 0; i < _postDrawCount; i++)
+                _postDrawBuffer[i].Draw(this);
+            Array.Clear(_postDrawBuffer, 0, _postDrawCount);
+            _postDrawCount = 0;
+
             DebugDrawing.DrawAll(this);
 
             SpriteBatch.End();
@@ -732,7 +752,6 @@ namespace STOLON
         }
 
         #endregion
-
 
         //public void DrawStringOutline(GameFont font, string text, Vector2 position, int marginX, int marginY, Color? color = null, SpriteEffects effects = SpriteEffects.None, float layerDepth = 0f, bool background = false, int lineWidth = UserInterface.LINE_WIDTH)
         //{
