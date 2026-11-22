@@ -431,7 +431,7 @@ namespace STOLON
 
         private bool IsMouseOnTitlebar()
         {
-            return TitlebarBounds.Contains(_input.Mouse.Position) && !MaybeHoveringButton();
+            return _input.Mouse.IsOn(this) && TitlebarBounds.Contains(_input.Mouse.Position) && !MaybeHoveringButton();
         }
 
         protected void AddButton<TButton>(TButton button) where TButton : WindowButton
