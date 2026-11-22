@@ -23,7 +23,7 @@ namespace STOLON
             {
                 for (int y = 0; y < Dimensions; y++)
                 {
-                    TileAttributes attributes = TileAttributes.Default;
+                    TileAttributes attributes = TileAttributes.GravDown;
 
                     if (y >= (int)(Dimensions / 2))
                     {

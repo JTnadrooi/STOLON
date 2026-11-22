@@ -28,6 +28,8 @@ namespace STOLON
         public const int TileSize = 96;
         private const float HoverLerpSpeed = 0.15f;
 
+        private readonly Listbox _attributeListbox;
+
         public Board(ITexture2DCollection textures, IFont2DCollection fonts, BoardState initialState)
         {
             _textures = textures;
@@ -47,10 +49,9 @@ namespace STOLON
                     _previousVisualAttributes[x, y] = GetVisualAttributes(initialState.Tiles[x, y].Attributes);
                 }
 
-            Camera = new Camera2D()
-            {
-                Zoom = 1f
-            };
+            _attributeListbox = new Listbox(fonts.Medium);
+
+            Camera = new Camera2D() { Zoom = 1f };
         }
 
         public void Update(int elapsedMilliseconds)
@@ -78,6 +79,23 @@ namespace STOLON
                         _attributeFlash[x, y].Update(elapsedMilliseconds);
                     }
                 }
+
+            if (HoveredTile is not null)
+            {
+                Point tileCoord = HoveredTile.Value;
+                Tile tile = _state.Tiles[tileCoord.X, tileCoord.Y];
+
+                _attributeListbox.SetLines(GetAttributeLines(tile));
+
+                Vector2 worldTopLeft = new Vector2(tileCoord.X * TileSize, tileCoord.Y * TileSize + TileSize);
+
+                Vector2 attributeListBoxPos = Vector2.Transform(worldTopLeft, Camera.DrawTransform);
+
+                NumberHelper.OnPixel(ref attributeListBoxPos);
+                _attributeListbox.Position = attributeListBoxPos + new Vector2(-1);
+            }
+
+            _attributeListbox.Update(elapsedMilliseconds);
         }
 
         public void Draw(DrawingContext drawingContext)
@@ -142,6 +160,22 @@ namespace STOLON
             }
 
             drawingContext.TransformMatrix = original;
+
+            if (HoveredTile is not null)
+            {
+                _attributeListbox.Draw(drawingContext);
+            }
+        }
+
+        private static IEnumerable<string> GetAttributeLines(Tile tile)
+        {
+            TileAttributes[] active = Enum.GetValues<TileAttributes>()
+                .Where(a => a != TileAttributes.None && tile.HasAttribute(a))
+                .ToArray();
+
+            return active
+                .Where(attr => !active.Any(other => other != attr && (other & attr) == attr))
+                .Select(attr => attr.ToString());
         }
 
         public Stat[] GetStats()
