@@ -47,7 +47,7 @@ namespace STOLON
             builder.Register<CommandEngine>(i => new CommandEngine()
             {
                 DefaultInfoFactory = new KernelCommandInfoFactory(),
-            }).SingleInstance().OnActivated(e => // can be better i think? test later
+            }).SingleInstance().OnActivated(e => // runs AFTER all the dependency stuff.
             {
                 e.Instance.Populate(activator: t =>
                 {

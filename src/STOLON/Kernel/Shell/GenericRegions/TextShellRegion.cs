@@ -453,7 +453,7 @@ namespace STOLON
                 if (_cursorSelection.Length > 0) _cursorSelection = NormalizedRange.Empty;
             }
 
-            if (!_input.Mouse.IsOn<Shell>() && _input.Mouse.IsClicked(MouseButton.Left))
+            if (!_input.Mouse.IsOn<Shell>() && !_input.Mouse.IsOn<Listbox>() && _input.Mouse.IsClicked(MouseButton.Left))
             {
                 Cursor = null;
             }
@@ -587,6 +587,8 @@ namespace STOLON
                 case '\r':
                     string command = GetInputAsProcessing();
                     _commandManager.TryExecute(command, out _, out _);
+                    break;
+                case '\t':
                     break;
                 default:
                     int insertPos = Cursor.Value.IsPostText ? _buffer.Length : Cursor.Value.Index;

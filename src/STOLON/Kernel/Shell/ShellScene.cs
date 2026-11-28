@@ -23,6 +23,7 @@ namespace STOLON
 
             //_textframe.Hide = true;
             _textures = textures;
+            _shell.Initialize();
             _shell.HasInputLine = true;
 
             _shell.WriteRegion(new LogoShellRegion(_shell, _textures));
