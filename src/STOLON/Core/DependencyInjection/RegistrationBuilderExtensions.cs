@@ -61,35 +61,35 @@ namespace STOLON
                 {
                     if (!type.IsClass || type.IsAbstract) continue;
 
-                    DependencyAttribute? attribute = type.GetCustomAttribute<DependencyAttribute>();
+                    DependencyAttribute? depAttribute = type.GetCustomAttribute<DependencyAttribute>();
 
                     Type? baseType = type.BaseType;
 
-                    while (attribute is null)
+                    while (depAttribute is null)
                     {
                         if (baseType is not null)
                         {
-                            attribute = baseType.GetCustomAttribute<DependencyAttribute>();
+                            depAttribute = baseType.GetCustomAttribute<DependencyAttribute>();
                             baseType = baseType.BaseType;
                         }
                         else break;
                     }
 
-                    if (attribute is null) continue;
+                    if (depAttribute is null) continue;
                     if ((type.Namespace?.StartsWith("System")).GetValueOrDefault()) continue;
 
-                    registeredTypes.Add(new RegisteredTypeInfo(type, attribute.Lifetime));
+                    registeredTypes.Add(new RegisteredTypeInfo(type, depAttribute.Lifetime));
 
                     IRegistrationBuilder<object, ConcreteReflectionActivatorData, SingleRegistrationStyle> registration = builder.RegisterType(type)
                         .AsImplemented()
                         .AsSelf();
 
-                    switch (attribute.Lifetime)
+                    switch (depAttribute.Lifetime)
                     {
                         case ServiceLifetime.Singleton: registration.SingleInstance(); break;
                         case ServiceLifetime.Scoped: registration.InstancePerLifetimeScope(); break;
                         case ServiceLifetime.Transient: registration.InstancePerDependency(); break;
-                        default: throw new InvalidProgramException($"{type}' has an invalid lifetime '{attribute.Lifetime}'.");
+                        default: throw new InvalidProgramException($"{type}' has an invalid lifetime '{depAttribute.Lifetime}'.");
                     }
                 }
             }

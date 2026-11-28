@@ -50,7 +50,7 @@ namespace STOLON
         }
 
         [KernelCommand("Set the target adress.", Id = "addr set", Aliases = ["sadr"])]
-        public void SetAddress([Option(Id = "addr")] string addrId, [Option(Aliases = ["p1"])] string? player1, [Option(Aliases = ["p2"])] string? player2)
+        public void SetAddress([Option(Id = "addr"), AddressId] string addrId, [Option(Aliases = ["p1"]), EntityId] string? player1, [Option(Aliases = ["p2"]), EntityId] string? player2)
         {
             InitAddressCommandFlag flag = _commandManager.SetFlag(new InitAddressCommandFlag(GetAddress(addrId)));
 
@@ -76,7 +76,7 @@ namespace STOLON
         }
 
         [KernelCommand("Add entities to the selection.", Id = "selc add", Aliases = ["selc"], RequiredFlag = typeof(InitAddressCommandFlag))]
-        public void AddToSelection(int playerIndex, string? id)
+        public void AddToSelection(int playerIndex, [EntityId] string? id)
         {
             playerIndex--;
 
@@ -121,7 +121,7 @@ namespace STOLON
         }
 
         [KernelCommand("Initializes an address.", Id = "addr init", Aliases = ["stadr"])]
-        public void InitializeAddress([Option(Id = "addr")] string? addrId, [Option(Aliases = ["p1"])] string? player1, [Option(Aliases = ["p2"])] string? player2)
+        public void InitializeAddress([Option(Id = "addr"), AddressId] string? addrId, [Option(Aliases = ["p1"]), EntityId] string? player1, [Option(Aliases = ["p2"]), EntityId] string? player2)
         {
             if (_commandManager.ActiveFlag is not InitAddressCommandFlag flag)
             {

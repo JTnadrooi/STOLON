@@ -29,7 +29,7 @@ namespace STOLON
         }
 
         [KernelCommand("Places a token at the specified coordinates.", Aliases = ["@"], RequiredFlag = typeof(BoardCommandFlag))]
-        public void PlaceAt(string coords)
+        public void PlaceAt([BoardLocation(BoardLocationType.Coordinates)] string coords)
         {
             coords = coords.ToLower();
 
