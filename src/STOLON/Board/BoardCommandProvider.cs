@@ -117,11 +117,29 @@ namespace STOLON
             if (force || flag.BoardWindow.Board.State.CurrentEntity.TurnBytesUsed > 0)
             {
                 flag.BoardWindow.Board.State.EndTurn();
-                _shell.WriteLine($"Ended turn '{turnIndex}' with {entityTurnBytesRemaining} bytes remaining.");
+                _shell.WriteLine($"Ended turn {turnIndex} with {entityTurnBytesRemaining} bytes remaining.");
             }
             else
             {
                 throw new CommandException($"Could not end turn as no bytes where used. Use the '--force' flag to bypass this check.");
+            }
+        }
+
+        [KernelCommand("Checks if the current entity has won.", Aliases = ["chwin"], RequiredFlag = typeof(BoardCommandFlag))]
+        public void CheckWin()
+        {
+            BoardCommandFlag flag = (BoardCommandFlag)_commandManager.ActiveFlag!;
+            Entity entity = flag.BoardWindow.Board.State.CurrentEntity;
+
+            ThrowIfNotUserControlled(flag);
+
+            if (entity.HasWon(flag.BoardWindow.Board.State))
+            {
+                _shell.WriteLine($"Win condition met for player {flag.BoardWindow.Board.State.CurrentPlayerIndex + 1} ({flag.BoardWindow.Board.State.CurrentEntity.Definition.Name})");
+            }
+            else
+            {
+                _shell.WriteLine($"Win condition not met for player {flag.BoardWindow.Board.State.CurrentPlayerIndex + 1} ({flag.BoardWindow.Board.State.CurrentEntity.Definition.Name})");
             }
         }
     }

@@ -309,9 +309,6 @@ namespace STOLON
                 }
             }
 
-            if (currentEntity.HasWon(Board.State))
-                _shell.WriteLine("Winner!");
-
             if (_input.Mouse.IsOn<Board>())
             {
                 Vector2 world = _input.Mouse.GetTransformedMousePosition(Transform * _board.Camera.Transform);
