@@ -1,4 +1,3 @@
-
 using Betwixt;
 
 namespace STOLON
@@ -18,9 +17,9 @@ namespace STOLON
         {
             return new DialogueDrawArgs(info, new int[info.Text.Length].Select((item, i) => info.Text[i] switch
             {
-                '.' => Textframe.CHAR_READ_MILLISECONDS * 3,
-                '?' => Textframe.CHAR_READ_MILLISECONDS * 3,
-                _ => Textframe.CHAR_READ_MILLISECONDS,
+                '.' => Textframe.MilisecondsPerCharacter * 3,
+                '?' => Textframe.MilisecondsPerCharacter * 3,
+                _ => Textframe.MilisecondsPerCharacter,
             }).ToArray(), info.PostMilliseconds);
         }
     }
@@ -50,16 +49,16 @@ namespace STOLON
         }
 
         public Rectangle DialogueBounds => _dialoguebounds;
-        public const int CHAR_READ_MILLISECONDS = 75; // per char
-        public const int PostReadMilliseconds = CHAR_READ_MILLISECONDS * 10; // how long the dialogue stagnates after its finished.
+        public const int MilisecondsPerCharacter = 75;
+        public const int PostReadMilliseconds = MilisecondsPerCharacter * 10; // how long the dialogue stagnates after its finished.
 
         private int _msSinceLastChar;
         private int _charsRead;
         private int _postTimeRead;
 
-        public const int BOX_W = 384;
-        public const int BOX_H = 96;
-        public const int BOX_OFFSET_Y = 10;
+        public const int BoxWidth = 384;
+        public const int BoxHeight = 96;
+        public const int BoxOffsetY = 10;
 
         private readonly IRichLogger _logger;
         private readonly IFont2DCollection _fonts;
@@ -164,7 +163,7 @@ namespace STOLON
                     (int)(_dialoguebounds.Height / 2f));
 
                 _providerTextPos = _dialoguebounds.Location
-                    + new Point((int)(_dialoguebounds.Width / 2f - _font.FastMeasure(_currentDialogue.Value.Provider.Name).X * _providerTextScaleCoefficient / 2f), (int)(BOX_H - _font.Dimensions.Y - 5));
+                    + new Point((int)(_dialoguebounds.Width / 2f - _font.FastMeasure(_currentDialogue.Value.Provider.Name).X * _providerTextScaleCoefficient / 2f), (int)(BoxHeight - _font.Dimensions.Y - 5));
             }
 
             if (_awaitingMouseDialogueHover) textFrameGoUp = true;
@@ -178,18 +177,18 @@ namespace STOLON
                 textFrameGoUp = false;
             }
 
-            NumberHelper.PushSubunitary(ref _dialogueShowCoefficient, textFrameGoUp, elapsedMilliseconds, smoothness: 2);
+            NumberHelper.Approach(ref _dialogueShowCoefficient, textFrameGoUp ? 1f : 0f, elapsedMilliseconds, speed: 6f);
             _dialogueShowCoefficient = Math.Clamp(_dialogueShowCoefficient, 0.1f, 1f);
 
             _dialoguebounds = new Rectangle(
-                (int)Centering.CenterX(BOX_W, 0, STOLON.VWidth).X,
-                (int)((BOX_H * _dialogueShowCoefficient - BOX_H) + BOX_OFFSET_Y) - (_hide ? 100 : 0),
-                BOX_W, BOX_H
+                (int)Centering.CenterX(BoxWidth, 0, STOLON.VWidth).X,
+                (int)((BoxHeight * _dialogueShowCoefficient - BoxHeight) + BoxOffsetY) - (_hide ? 100 : 0),
+                BoxWidth, BoxHeight
             );
         }
         public int GetMillisecondsFromText(string text)
         {
-            return text.Length * CHAR_READ_MILLISECONDS;
+            return text.Length * MilisecondsPerCharacter;
         }
         public void Draw(DrawingContext drawingContext)
         {

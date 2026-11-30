@@ -40,7 +40,7 @@ namespace STOLON
 
         public void Update(int elapsedMilliseconds)
         {
-            int desiredHeight = _area.Height;
+            int targetHeight = _area.Height;
             if (!_hasHitMax && _heightCoefficient > 0.999f)
             {
                 _tweener = new Tweener<float>(1f, 0f, Duration / 1000f / 2, Ease.Sine.In);
@@ -54,7 +54,7 @@ namespace STOLON
 
             _heightCoefficient = _tweener.Value;
 
-            _drawArea = new Rectangle(_area.Location, new Point(_area.Width, (int)(desiredHeight * _heightCoefficient)));
+            _drawArea = new Rectangle(_area.Location, new Point(_area.Width, (int)(targetHeight * _heightCoefficient)));
             _textPos = Centering.Center((_fonts.Small.FastMeasure(_text) * TextSizeMod).ToPoint(), _drawArea);
             _textPos = new Vector2(_textPos.X, Math.Min(_textPos.Y, _drawArea.Height - _fonts.Small.Dimensions.Y * TextSizeMod));
 

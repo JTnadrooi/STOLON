@@ -13,7 +13,7 @@
             IsEnabled = isEnabled;
         }
 
-        public virtual void UpdateResolution(Point newDesiredRes) { }
+        public virtual void UpdateResolution(Point newScreenRes) { }
     }
 
     public class StolonReplaceColorShader : Shader
@@ -32,14 +32,14 @@
         public CRTShader(IEffectResourceCollection effects) : base(effects["crt"], false)
         {
             Effect.Parameters["brightboost"].SetValue(0.92f);
-            Effect.Parameters["textureSize"].SetValue(STOLON.Instance.DesiredDimensions.ToVector2());
-            Effect.Parameters["outputSize"].SetValue(STOLON.Instance.DesiredDimensions.ToVector2());
+            Effect.Parameters["textureSize"].SetValue(STOLON.Instance.ScreenDimensions.ToVector2());
+            Effect.Parameters["outputSize"].SetValue(STOLON.Instance.ScreenDimensions.ToVector2());
         }
 
-        public override void UpdateResolution(Point newDesiredRes)
+        public override void UpdateResolution(Point newScreenRes)
         {
-            Effect.Parameters["textureSize"].SetValue(newDesiredRes.ToVector2());
-            Effect.Parameters["outputSize"].SetValue(newDesiredRes.ToVector2());
+            Effect.Parameters["textureSize"].SetValue(newScreenRes.ToVector2());
+            Effect.Parameters["outputSize"].SetValue(newScreenRes.ToVector2());
         }
     }
 }

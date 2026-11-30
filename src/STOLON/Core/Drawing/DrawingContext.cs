@@ -217,10 +217,10 @@ namespace STOLON
 
             _vrt1 = GetVirtual();
             _vrt2 = GetVirtual();
-            _rt1 = GetDesired(STOLON.Instance.DesiredDimensions);
-            _rt2 = GetDesired(STOLON.Instance.DesiredDimensions);
+            _rt1 = GetScreen(STOLON.Instance.ScreenDimensions);
+            _rt2 = GetScreen(STOLON.Instance.ScreenDimensions);
 
-            _invertYMatrix = Matrix.CreateScale(1, -1, 1) * Matrix.CreateTranslation(0, STOLON.Instance.DesiredDimensions.Y, 0);
+            _invertYMatrix = Matrix.CreateScale(1, -1, 1) * Matrix.CreateTranslation(0, STOLON.Instance.ScreenDimensions.Y, 0);
             _defaultSamplerState = SamplerState.PointClamp;
 
             _shaderDict = new Dictionary<string, Shader>();
@@ -241,7 +241,7 @@ namespace STOLON
 
             if (!_config.GetBool("graphics.crt.enable")) DisableShader("Effects\\crt.mgfx");
             ScalingMethod = Enum.Parse<ScalingMethod>(_config.GetString("graphics.scaling_method").Replace("_", string.Empty), true);
-            Scale = STOLON.Instance.DesiredDimensions.X / STOLON.VWidth;
+            Scale = STOLON.Instance.ScreenDimensions.X / STOLON.VWidth;
 
             SetDrawingParameters(); // just sets defaults, doesnt do anything with the spritebatch if its not started yet. (it isn't right now)
 
@@ -252,7 +252,7 @@ namespace STOLON
         private RenderTarget2D GetVirtual() => new RenderTarget2D(_graphics, STOLON.VWidth, STOLON.VHeight);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private RenderTarget2D GetDesired(Point res) => new RenderTarget2D(_graphics, res.X, res.Y);
+        private RenderTarget2D GetScreen(Point res) => new RenderTarget2D(_graphics, res.X, res.Y);
 
         private void UpdateDrawingParameters()
         {
@@ -367,7 +367,7 @@ namespace STOLON
 
         public void UpdateResolution()
         {
-            Point newRes = STOLON.Instance.DesiredDimensions;
+            Point newRes = STOLON.Instance.ScreenDimensions;
             float scaleX = (float)newRes.X / STOLON.VWidth;
             float scaleY = (float)newRes.Y / STOLON.VHeight;
 
@@ -389,9 +389,9 @@ namespace STOLON
             _invertYMatrix = Matrix.CreateScale(1, -1, 1) * Matrix.CreateTranslation(0, newRes.Y, 0);
 
             _rt1.Dispose();
-            _rt1 = GetDesired(newRes);
+            _rt1 = GetScreen(newRes);
             _rt2.Dispose();
-            _rt2 = GetDesired(newRes);
+            _rt2 = GetScreen(newRes);
 
             foreach (Shader effect in _shaderDict.Values.Where(e => !e.IsVirtual))
             {

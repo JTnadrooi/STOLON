@@ -220,7 +220,7 @@ namespace STOLON
             BoardState initialState = address.GetInitialState(player1, player2);
 
             _board = new Board(deps.Textures, deps.Fonts, initialState);
-            _board.Camera.ScreenOffset = new Vector2(ComputeDesiredOffset(), 0); // 50
+            _board.Camera.ScreenOffset = new Vector2(ComputeTargetCameraOffset(), 0); // 50
             _shortcuts = new ShortcutView(this);
             _shell = shell;
 
@@ -243,7 +243,7 @@ namespace STOLON
             BindChildWindow(new PlayerWindow(deps, _board, _board.State.Player2));
         }
 
-        private float ComputeDesiredOffset()
+        private float ComputeTargetCameraOffset()
         {
             if (InnerBounds.Width > 600)
                 return 0;
@@ -284,7 +284,6 @@ namespace STOLON
             }
 
             _targetZoom = 0.3f * Math.Min((float)_board.Camera.Dimensions.X / BoardWindow.InitialSizeX, (float)_board.Camera.Dimensions.Y / BoardWindow.InitialSizeY);
-            //if (_input.Mouse.IsPressed(MouseButton.Right)) _desiredCameraPos += (_input.PreviousMouse.Position - _input.CurrentMouse.Position).ToVector2(); // do this smarterly.
 
             float smoothness = 0.002f;
             bool followMouse = _input.Mouse.IsOn(Board);
@@ -320,10 +319,10 @@ namespace STOLON
             }
 
             _shortcuts.Update(elapsedMilliseconds);
-            float desiredOffsetX = ComputeDesiredOffset();
+            float targetOffsetX = ComputeTargetCameraOffset();
             float lerpFactor = 1 - MathF.Pow(0.05f, elapsedMilliseconds / 1000.0f);
             float currentOffsetX = _board.Camera.ScreenOffset.X;
-            float newOffsetX = currentOffsetX + (desiredOffsetX - currentOffsetX) * lerpFactor;
+            float newOffsetX = currentOffsetX + (targetOffsetX - currentOffsetX) * lerpFactor;
             _board.Camera.ScreenOffset = new Vector2(newOffsetX, 0);
 
             _board.Update(elapsedMilliseconds);
