@@ -18,12 +18,10 @@ namespace STOLON
             public const int BoundsMargin = 16;
             public const int MaxWidth = 96;
 
-            private const int ButtonWidth = 80;
             private const int ButtonHeight = 16;
             private const int ElementMargin = 8;
 
             private const int VersusButtonSize = 16;
-            private const int VersusRowWidth = 80;
             private const string VersusText = "VS";
 
             private readonly BoardWindow _window;
@@ -35,6 +33,8 @@ namespace STOLON
             private TextButton? _currentPlayerButton;
 
             private Vector2 _versusTextPos;
+            private SmoothBar _player1Bar;
+            private SmoothBar _player2Bar;
 
             public ShortcutView(BoardWindow window)
             {
@@ -87,6 +87,9 @@ namespace STOLON
                         playerWindow.TriggerFlash();
                     }
                 };
+
+                _player1Bar = new SmoothBar((float)_window._board.State.Player1.TurnBytesRemaining / (float)_window._board.State.Player1.TurnBytesMax);
+                _player2Bar = new SmoothBar((float)_window._board.State.Player2.TurnBytesRemaining / (float)_window._board.State.Player2.TurnBytesMax);
             }
 
             public void TriggerEndTurnWiggle()
@@ -99,30 +102,32 @@ namespace STOLON
                 Rectangle boardBounds = _window._board.GetScreenBoardBounds();
                 _bounds = new Rectangle(Math.Min(boardBounds.X - BoundsMargin - MaxWidth, -2), BoundsMargin, MaxWidth, _window.InnerBounds.Height - BoundsMargin * 2);
 
-                // LAYOUT: end turn button -> vs row -> check win button -> stats
+                // LAYOUT (from below): end turn button -> check win button -> vs row -> bars -> stats
                 int endTurnY = _bounds.Y + ElementMargin;
-                int versusY = endTurnY + ButtonHeight + ElementMargin;
-                int checkWinY = versusY + VersusButtonSize + ElementMargin;
-                int statsY = checkWinY + ButtonHeight + 2;
+                int checkWinY = endTurnY + ButtonHeight + ElementMargin;
+                int versusY = checkWinY + ButtonHeight + ElementMargin;
+                int barsY = versusY + VersusButtonSize + ElementMargin;
+                int statsY = _bounds.Y + _bounds.Height - ElementMargin - _stats.Height;
+
+                int barsHeight = _bounds.Height - (barsY - _bounds.Y) - _stats.Height - ElementMargin * 2;
+                int bigButtonWidth = MaxWidth - ElementMargin * 2;
 
                 // end turn
                 _endTurnButton.Bounds = new Rectangle(
-                    (int)(_bounds.X + (_bounds.Width - ButtonWidth) / 2),
+                    (int)(_bounds.X + (_bounds.Width - bigButtonWidth) / 2),
                     endTurnY,
-                    ButtonWidth,
+                    bigButtonWidth,
                     ButtonHeight);
                 _endTurnButton.Transform = _window.Transform;
                 _endTurnButton.Update(elapsedMilliseconds);
 
                 // vs
-                int versusX = _bounds.X + (_bounds.Width - VersusRowWidth) / 2;
-
-                _versusLeftButton.Bounds = new Rectangle(versusX, versusY, VersusButtonSize, VersusButtonSize);
+                _versusLeftButton.Bounds = new Rectangle(_bounds.X + ElementMargin, versusY, VersusButtonSize, VersusButtonSize);
                 _versusLeftButton.Transform = _window.Transform;
                 _versusLeftButton.Update(elapsedMilliseconds);
 
                 _versusRightButton.Bounds = new Rectangle(
-                    versusX + VersusRowWidth - VersusButtonSize,
+                    _bounds.X + _bounds.Width - VersusButtonSize - ElementMargin,
                     versusY,
                     VersusButtonSize,
                     VersusButtonSize);
@@ -130,23 +135,36 @@ namespace STOLON
                 _versusRightButton.Update(elapsedMilliseconds);
 
                 Vector2 versusTextSize = _window._fonts.Medium.FastMeasure(VersusText);
-                _versusTextPos = Centering.Center(versusTextSize.ToPoint(), new Rectangle(versusX, versusY, VersusRowWidth, VersusButtonSize));
+                _versusTextPos = Centering.Center(versusTextSize.ToPoint(), new Rectangle(_bounds.X, versusY, _bounds.Width, VersusButtonSize));
                 NumberHelper.OnPixel(ref _versusTextPos);
 
                 // check win
                 _checkWinButton.Bounds = new Rectangle(
-                    (int)(_bounds.X + (_bounds.Width - ButtonWidth) / 2),
+                    (int)(_bounds.X + (_bounds.Width - bigButtonWidth) / 2),
                     checkWinY,
-                    ButtonWidth,
+                    bigButtonWidth,
                     ButtonHeight);
                 _checkWinButton.Transform = _window.Transform;
                 _checkWinButton.Update(elapsedMilliseconds);
 
                 // stats
                 _stats.SetStats(_window._board.GetStats());
-                _stats.Position = _bounds.Location.ToVector2() + new Vector2(2, statsY - _bounds.Y);
+                _stats.Position = new Vector2(_bounds.X + ElementMargin - 2, statsY);
                 _stats.Size = new Point(_bounds.Width - 2, _bounds.Height - (statsY - _bounds.Y) - 2);
                 _stats.Update(elapsedMilliseconds);
+
+                // bars
+                _player1Bar.Position = new Vector2(_bounds.X + ElementMargin, barsY);
+                _player2Bar.Position = new Vector2(_bounds.X + _bounds.Width - ElementMargin - _player2Bar.Width, barsY);
+
+                _player1Bar.TargetFillModifier = (float)_window._board.State.Player1.TurnBytesRemaining / (float)_window._board.State.Player1.TurnBytesMax;
+                _player2Bar.TargetFillModifier = (float)_window._board.State.Player2.TurnBytesRemaining / (float)_window._board.State.Player2.TurnBytesMax;
+
+                _player1Bar.Height = barsHeight;
+                _player2Bar.Height = barsHeight;
+
+                _player1Bar.Update(elapsedMilliseconds);
+                _player2Bar.Update(elapsedMilliseconds);
 
                 // misc
                 _currentPlayerButton =
@@ -180,6 +198,9 @@ namespace STOLON
                 }
 
                 _checkWinButton.Draw(drawingContext);
+
+                _player1Bar.Draw(drawingContext);
+                _player2Bar.Draw(drawingContext);
 
                 drawingContext.RegisterDraw(this, screenDrawBounds, _window);
             }

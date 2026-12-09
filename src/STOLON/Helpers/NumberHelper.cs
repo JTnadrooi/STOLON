@@ -5,7 +5,7 @@
         /// <summary>
         /// Exponential ease toward <paramref name="target"/>. Never overshoots. Snaps when within <paramref name="snapThreshold"/>.
         /// </summary>
-        public static void Approach(ref float value, float target, int elapsedMilliseconds, float speed = 6f, float snapThreshold = 0.001f)
+        public static void Approach(ref float value, float target, int elapsedMilliseconds, float speed = 5f, float snapThreshold = 0.001f)
         {
             float t = 1f - MathF.Exp(-speed * elapsedMilliseconds / 1000f);
             value = MathHelper.Lerp(value, target, t);

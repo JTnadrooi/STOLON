@@ -49,9 +49,9 @@ namespace STOLON
 
         public void EndTurn()
         {
+            CurrentEntity.TurnBytesUsed = 0;
             _currentPlayerIndex = _currentPlayerIndex == 0 ? 1 : 0;  // 2 player support only for now...
             CurrentTurnIndex++;
-            CurrentEntity.TurnBytesUsed = 0;
 
             Console.WriteLine("Ended turn.");
             UpdateTiles(UpdateTilesFlags.Turn);

@@ -177,7 +177,7 @@ namespace STOLON
                 textFrameGoUp = false;
             }
 
-            NumberHelper.Approach(ref _dialogueShowCoefficient, textFrameGoUp ? 1f : 0f, elapsedMilliseconds, speed: 6f);
+            NumberHelper.Approach(ref _dialogueShowCoefficient, textFrameGoUp ? 1f : 0f, elapsedMilliseconds);
             _dialogueShowCoefficient = Math.Clamp(_dialogueShowCoefficient, 0.1f, 1f);
 
             _dialoguebounds = new Rectangle(

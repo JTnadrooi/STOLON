@@ -19,7 +19,7 @@ namespace STOLON
         private readonly Lazy<FoliageEngine> _foliageEngine;
         private readonly Lazy<DrawingContext> _drawingContext;
 
-        public Point DesiredDimensions => new Point(AspectRatioX * _desiredModifier, AspectRatioY * _desiredModifier);
+        public Point ScreenDimensions => new Point(AspectRatioX * _screenResModifier, AspectRatioY * _screenResModifier);
         public Point ScreenCenter => new Point(VWidth / 2, VHeight / 2);
         public float ScreenScale { get; private set; }
         public int ElapsedMs { get; private set; }
@@ -28,7 +28,7 @@ namespace STOLON
 
         private Foliage? _topFoliage;
         private GraphicsDeviceManager _graphics;
-        private int _desiredModifier;
+        private int _screenResModifier;
         private Point _oldWindowSize;
 
         public STOLON(IRichLogger logger,
@@ -64,10 +64,10 @@ namespace STOLON
 
             _oldWindowSize = new Point(Window.ClientBounds.Width, Window.ClientBounds.Height);
 
-            _desiredModifier = 57;
+            _screenResModifier = 57;
 
-            _graphics.PreferredBackBufferWidth = DesiredDimensions.X;
-            _graphics.PreferredBackBufferHeight = DesiredDimensions.Y;
+            _graphics.PreferredBackBufferWidth = ScreenDimensions.X;
+            _graphics.PreferredBackBufferHeight = ScreenDimensions.Y;
             _graphics.GraphicsDevice.PresentationParameters.MultiSampleCount = 0;
             _graphics.GraphicsDevice.SamplerStates[0] = SamplerState.PointClamp;
             Window.AllowUserResizing = true;
@@ -100,7 +100,7 @@ namespace STOLON
 
             _oldWindowSize = new Point(Window.ClientBounds.Width, Window.ClientBounds.Height);
             ScreenScale = (GraphicsDevice.Viewport.Bounds.Size.Y / (float)VHeight);
-            _desiredModifier = (int)(VirtualModifier * ScreenScale);
+            _screenResModifier = (int)(VirtualResModifier * ScreenScale);
 
             _drawingContext.Value.UpdateResolution();
             Window.ClientSizeChanged += Window_ClientSizeChanged;
@@ -165,7 +165,7 @@ namespace STOLON
             if (IsActive)
             {
                 ScreenScale = GraphicsDevice.Viewport.Bounds.Size.Y / (float)VHeight;
-                _desiredModifier = (int)(VirtualModifier * ScreenScale);
+                _screenResModifier = (int)(VirtualResModifier * ScreenScale);
 
                 _input.Update(elapsedMilliseconds);
                 _tasks.Update(elapsedMilliseconds);
@@ -342,11 +342,11 @@ namespace STOLON
             return SplashTexts[chosenIndex];
         }
 
-        public const int VWidth = AspectRatioX * VirtualModifier;
-        public const int VHeight = AspectRatioY * VirtualModifier;
+        public const int VWidth = AspectRatioX * VirtualResModifier;
+        public const int VHeight = AspectRatioY * VirtualResModifier;
         public const int AspectRatioX = 16;
         public const int AspectRatioY = 9;
-        public const int VirtualModifier = 57;
+        public const int VirtualResModifier = 57;
         public const float AspectRatioFloat = AspectRatioX / (float)AspectRatioY;
     }
 }
