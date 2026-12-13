@@ -130,7 +130,7 @@ namespace STOLON
             //drawingContext.DrawArea(new Rectangle(Point.Zero, new Point(Size, 12)), Color.Black);
             //drawingContext.DrawHorizontalLine(new Vector2(0, 12), Size, Color.White);
 
-            drawingContext.Draw(_fanAtlas[_fanAnimationController.CurrentFrameIndex], _barPos + new Vector2(-FanSize - 1, 0));
+            drawingContext.Draw(_fanAtlas[_fanAnimationController.CurrentFrameIndex], _barPos + new Vector2(-FanSize - 1, Size - FanSize));
         }
     }
 }
