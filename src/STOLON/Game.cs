@@ -2,6 +2,7 @@
 using DiscordRPC.Logging;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Reflection;
 
 namespace STOLON
@@ -14,6 +15,7 @@ namespace STOLON
         private readonly ITaskHeap _tasks;
         private readonly IConfiguration _config;
         private readonly Lazy<Environment> _environment;
+        private readonly Lazy<Shell> _shell;
         private readonly Lazy<DiscordRichPresence> _drp;
         private readonly Lazy<IEnumerable<IResourceCollection>> _resourceCollections;
         private readonly Lazy<FoliageEngine> _foliageEngine;
@@ -37,6 +39,7 @@ namespace STOLON
             IConfiguration config,
             Lazy<Environment> environment,
             Lazy<DiscordRichPresence> drp,
+            Lazy<Shell> shell,
             Lazy<IEnumerable<IResourceCollection>> resourceCollections,
             Lazy<FoliageEngine> foliageEngine,
             Lazy<DrawingContext> drawingContext)
@@ -46,6 +49,7 @@ namespace STOLON
             _tasks = tasks;
             _config = config;
             _environment = environment;
+            _shell = shell;
             _drp = drp;
             _resourceCollections = resourceCollections;
             _foliageEngine = foliageEngine;
@@ -105,6 +109,7 @@ namespace STOLON
             _drawingContext.Value.UpdateResolution();
             Window.ClientSizeChanged += Window_ClientSizeChanged;
         }
+
         public void GoFullscreen()
         {
             if (_graphics.IsFullScreen) SetBackBufferSize(new Point(VWidth, VHeight));
@@ -115,6 +120,11 @@ namespace STOLON
             }
             _graphics.ToggleFullScreen();
             _graphics.ApplyChanges();
+        }
+
+        public void OpenGameFolder()
+        {
+            Process.Start("explorer.exe", System.Environment.CurrentDirectory);
         }
 
         public Rectangle GetVirtualBounds() => new Rectangle(Point.Zero, GetVirtualDimensions());
@@ -173,10 +183,11 @@ namespace STOLON
 
                 _input.PostUpdate(elapsedMilliseconds);
 
-                if (_input.Keyboard.IsPressed(Keys.LeftControl))
+                if (_input.Keyboard.IsPressed(Keys.LeftControl) && !_shell.Value.IsTyping)
                 {
                     if (_input.Keyboard.IsClicked(Keys.F)) GoFullscreen();
-                    if (_input.Keyboard.IsClicked(Keys.S)) _drawingContext.Value.Screenshot();
+                    if (_input.Keyboard.IsClicked(Keys.O)) OpenGameFolder();
+                    if (_input.Keyboard.IsClicked(Keys.S)) _drawingContext.Value.Screenshot(_input.Keyboard.IsPressed(Keys.LeftShift));
                 }
             }
             base.Update(gameTime);

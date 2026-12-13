@@ -13,6 +13,8 @@ namespace STOLON
     [Dependency(ServiceLifetime.Singleton)]
     public sealed class DrawingContext : IDisposable
     {
+        public readonly record struct PendingScreenshotArgs(bool IsVirtual);
+
         public struct DrawingParameters
         {
             internal SpriteSortMode SortMode;
@@ -173,8 +175,7 @@ namespace STOLON
         private Matrix _invertYMatrix;
 
         private Texture2DAtlas _ditherAtlas;
-        private Texture2D _screenshotCache;
-        private bool _screenshotPending;
+        private PendingScreenshotArgs? _screenshotPendingArgs;
         private bool _disposedValue;
         private readonly GraphicsDevice _graphics;
         private readonly Dictionary<string, Shader> _shaderDict;
@@ -237,7 +238,6 @@ namespace STOLON
             _logger.Success();
 
             _ditherAtlas = Texture2DAtlas.Create("dither_tile", _textures["UI\\dither_sheet-128"], DitherTextureSize, DitherTextureSize);
-            _screenshotCache = new Texture2D(STOLON.Instance.GraphicsDevice, STOLON.VWidth, STOLON.VHeight);
 
             if (!_config.GetBool("graphics.crt.enable")) DisableShader("Effects\\crt.mgfx");
             ScalingMethod = Enum.Parse<ScalingMethod>(_config.GetString("graphics.scaling_method").Replace("_", string.Empty), true);
@@ -477,13 +477,13 @@ namespace STOLON
 
         #region SCREENSHOT
 
-        public void Screenshot()
+        public void Screenshot(bool isVirtual)
         {
-            _screenshotPending = true;
+            _screenshotPendingArgs = new PendingScreenshotArgs(isVirtual);
             _logger.Log("screenshot request submitted.");
         }
 
-        private string ScreenshotFrom(RenderTarget2D virtualFinal)
+        private string ScreenshotFrom(RenderTarget2D src)
         {
             _logger.Log(">attempting screenshot.");
 
@@ -494,33 +494,35 @@ namespace STOLON
             _logger.Log(">getting screenshot file index.");
 
             int screenshotIndex = 0;
-            for (; true; screenshotIndex++)
-                if (!File.Exists($"Screenshots\\sl_screenshot{screenshotIndex}.png")) break;
+            while (File.Exists($"Screenshots\\sl_screenshot{screenshotIndex}.png") || File.Exists($"Screenshots\\sl_screenshot{screenshotIndex}({src.Height}).png"))
+                screenshotIndex++;
 
             _logger.Log("<found available with id: " + screenshotIndex);
 
-            string path = $"Screenshots\\sl_screenshot{screenshotIndex}.png";
+            string path = $"Screenshots\\sl_screenshot{screenshotIndex}({src.Height}).png";
 
             _logger.Log(">reading and flipping screentexture data.");
-            Color[] data = new Color[virtualFinal.Width * virtualFinal.Height];
-            virtualFinal.GetData(data);
+            Color[] data = new Color[src.Width * src.Height];
+            src.GetData(data);
 
-            Color[] rowBuffer = new Color[virtualFinal.Width];
-            for (int y = 0; y < virtualFinal.Height / 2; y++)
+            Color[] rowBuffer = new Color[src.Width];
+            for (int y = 0; y < src.Height / 2; y++)
             {
-                int topIndex = y * virtualFinal.Width;
-                int bottomIndex = (virtualFinal.Height - y - 1) * virtualFinal.Width;
+                int topIndex = y * src.Width;
+                int bottomIndex = (src.Height - y - 1) * src.Width;
 
-                Array.Copy(data, topIndex, rowBuffer, 0, virtualFinal.Width);
-                Array.Copy(data, bottomIndex, data, topIndex, virtualFinal.Width);
-                Array.Copy(rowBuffer, 0, data, bottomIndex, virtualFinal.Width);
+                Array.Copy(data, topIndex, rowBuffer, 0, src.Width);
+                Array.Copy(data, bottomIndex, data, topIndex, src.Width);
+                Array.Copy(rowBuffer, 0, data, bottomIndex, src.Width);
             }
 
-            _screenshotCache.SetData(data);
+            Texture2D screenshot = new Texture2D(STOLON.Instance.GraphicsDevice, src.Width, src.Height);
+            screenshot.SetData(data);
+
             _logger.Success();
 
             _logger.Log(">saving screentexture to file.");
-            using (FileStream stream = File.Create(path)) _screenshotCache.SaveAsPng(stream, STOLON.VWidth, STOLON.VHeight);
+            using (FileStream stream = File.Create(path)) screenshot.SaveAsPng(stream, src.Width, src.Height);
             _logger.Success();
 
             _logger.Success();
@@ -595,10 +597,17 @@ namespace STOLON
 
             _isSpriteBatchActive = false;
 
-            if (_screenshotPending)
+            if (_screenshotPendingArgs.HasValue)
             {
-                ScreenshotFrom(finalVTarget);
-                _screenshotPending = false;
+                if (_screenshotPendingArgs.Value.IsVirtual)
+                {
+                    ScreenshotFrom(finalVTarget);
+                }
+                else
+                {
+                    ScreenshotFrom(finalTarget);
+                }
+                _screenshotPendingArgs = null;
             }
         }
 
