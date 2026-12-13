@@ -49,7 +49,7 @@ namespace STOLON
 
         public void EndTurn()
         {
-            CurrentEntity.TurnBytesUsed = 0;
+            CurrentEntity.FreeMEM(CurrentEntity.MEMTurnClearAmount);
             _currentPlayerIndex = _currentPlayerIndex == 0 ? 1 : 0;  // 2 player support only for now...
             CurrentTurnIndex++;
 
@@ -149,12 +149,12 @@ namespace STOLON
         public void RegisterMove(IMove move, Entity performer, int moveBytes)
         {
             _moveStack.Push((move, performer));
-            performer.TurnBytesUsed += moveBytes;
+            performer.MEMBytesUsed += moveBytes;
 
             Console.WriteLine("Registered move with moveBytes(size): " + moveBytes);
 
-            if (performer.TurnBytesUsed > performer.TurnBytesMax)
-                throw new InvalidOperationException($"Performer TurnBytesUsed ('{performer.TurnBytesUsed}') cannot be more than performer TurnBytesMax ('{performer.TurnBytesMax}').");
+            if (performer.MEMBytesUsed > performer.MEMBytesCapacity)
+                throw new InvalidOperationException($"Performer TurnBytesUsed ('{performer.MEMBytesUsed}') cannot be more than performer TurnBytesMax ('{performer.MEMBytesCapacity}').");
 
             UpdateTiles(UpdateTilesFlags.Move);
         }

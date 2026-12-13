@@ -4,7 +4,7 @@
     {
         public readonly int ColumnIndex;
 
-        public const int TurnBytesRequired = 32;
+        public const int MEMBytesRequired = 92200; // 92.2kB, cap=128 so 
 
         public ColumnDisableMove(int columnIndex)
         {
@@ -23,7 +23,7 @@
                 silo.LastAbilityUse = state.CurrentTurnIndex;
             }
 
-            state.RegisterMove(this, performer, TurnBytesRequired);
+            state.RegisterMove(this, performer, MEMBytesRequired);
 
             Console.WriteLine(this);
         }

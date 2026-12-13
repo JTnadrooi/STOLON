@@ -86,8 +86,8 @@ namespace STOLON
 
             List<Stat> stats = [
                 //new Stat("SRAM", $"{Entity.TurnBytesRemaining}/{Entity.TurnBytesMax}kB({(Entity.TurnBytesRemaining/(float)Entity.TurnBytesMax) * 100f}%)"),
-                new Stat("MEM", $"{((float)Entity.TurnBytesRemaining).ToString("0.0#")}/{((float)Entity.TurnBytesMax).ToString("0.0#")}kB"),
-                new Stat("MEM(%)", (Entity.TurnBytesRemaining/(float)Entity.TurnBytesMax).ToString("P0")),
+                new Stat("MEM", $"{(Entity.MEMBytesUsed / 1000f).ToString("0.0#")}/{(Entity.MEMBytesCapacity / 1000f).ToString("0.0#")}kB"),
+                new Stat("MEM(%)", (Entity.MEMBytesUsed/(float)Entity.MEMBytesCapacity).ToString("P0")),
                 Stat.CreateDivider(),
                 //Stat.CreateReady("Ability", true),
             ];
@@ -101,11 +101,11 @@ namespace STOLON
 
             // bar
             _barPos = _statsView.Position + new Vector2(StatsWidth - BarWidth, 0);
-            NumberHelper.Approach(ref _barCoefficient, (float)Entity.TurnBytesRemaining / (float)Entity.TurnBytesMax, elapsedMilliseconds);
+            NumberHelper.Approach(ref _barCoefficient, (float)Entity.MEMBytesUsed / (float)Entity.MEMBytesCapacity, elapsedMilliseconds);
 
             // fan
             _fanAnimationController.Update(elapsedMilliseconds);
-            _fanAnimationController.Speed = Math.Max(0.4f, MathF.Pow(Entity.TurnBytesRemaining / (float)Entity.TurnBytesMax, 2));
+            _fanAnimationController.Speed = Math.Max(0.4f, MathF.Pow(Entity.MEMBytesUsed / (float)Entity.MEMBytesCapacity, 2));
         }
 
         protected override void DrawContents(DrawingContext drawingContext)

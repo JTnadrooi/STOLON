@@ -39,25 +39,25 @@ namespace STOLON
 
             Point movePos = Board.GetPointFromCoords(coords);
             GravityAffectedMove move = new GravityAffectedMove(movePos.X, movePos.Y);
-            Entity entity = flag.BoardWindow.Board.State.CurrentEntity;
+            Entity performer = flag.BoardWindow.Board.State.CurrentEntity;
             BoardState state = flag.BoardWindow.Board.State;
 
-            if (entity.TurnBytesRemaining < GravityAffectedMove.TurnBytesRequired)
+            if (performer.MEMBytesFree < GravityAffectedMove.MEMBytesRequired)
             {
                 flag.BoardWindow.Shortcuts.TriggerEndTurnWiggle();
                 throw new NotEnoughBytesForMoveCommandException();
             }
-            else if (!entity.GetAvailableMoves(state).Any(m => m.Equals(move)))
+            else if (!performer.GetAvailableMoves(state).Any(m => m.Equals(move)))
             {
                 //flag.BoardWindow.Shortcuts.TriggerEndTurnWiggle();
                 throw new InvalidMoveCommandException($"Move at '{coords}' is not available.");
             }
             else
             {
-                move.ApplyAndOnMove(state, entity);
+                move.ApplyAndOnMove(state, performer);
 
                 _shell.WriteLine($"Placed token at '{coords}'.");
-                _shell.WriteLine($"{entity.TurnBytesUsed}/{entity.TurnBytesMax} bytes used. (+{GravityAffectedMove.TurnBytesRequired})");
+                _shell.WriteLine($"{(performer.MEMBytesUsed / 1000f).ToString("0.0#")}/{(performer.MEMBytesCapacity / 1000f).ToString("0.0#")}kB used. (+{(GravityAffectedMove.MEMBytesRequired / 1000f).ToString("0.0#")}kB)");
             }
         }
 
@@ -76,28 +76,28 @@ namespace STOLON
                     char column = arg.Length > 1 ? throw new ArgumentException("Invalid column coords length.", nameof(arg)) : arg[0];
 
                     ColumnDisableMove move = new ColumnDisableMove(Board.GetColumnIndexFromChar(column));
-                    Entity player = flag.BoardWindow.Board.State.CurrentEntity;
+                    Entity performer = flag.BoardWindow.Board.State.CurrentEntity;
                     BoardState state = flag.BoardWindow.Board.State;
 
-                    if (!player.GetAvailableMoves(state).Any(m => m.Equals(move)))
+                    if (!performer.GetAvailableMoves(state).Any(m => m.Equals(move)))
                     {
                         flag.BoardWindow.Shortcuts.TriggerEndTurnWiggle();
-                        PlayerWindow currentPlayerWindow = flag.BoardWindow.GetPlayerWindow(player);
+                        PlayerWindow currentPlayerWindow = flag.BoardWindow.GetPlayerWindow(performer);
                         currentPlayerWindow.Focus();
                         currentPlayerWindow.TriggerWiggle();
                         throw new InvalidMoveCommandException($"Ability on column '{column}' is not available.");
                     }
 
-                    if (player.TurnBytesRemaining < ColumnDisableMove.TurnBytesRequired)
+                    if (performer.MEMBytesFree < ColumnDisableMove.MEMBytesRequired)
                     {
                         flag.BoardWindow.Shortcuts.TriggerEndTurnWiggle();
-                        throw new NotEnoughBytesForMoveCommandException($"Not enough bytes remaining.");
+                        throw new NotEnoughBytesForMoveCommandException($"Not enough MEM remaining.");
                     }
                     else
                     {
-                        move.ApplyAndOnMove(flag.BoardWindow.Board.State, player);
+                        move.ApplyAndOnMove(flag.BoardWindow.Board.State, performer);
                         _shell.WriteLine($"Disabled column '{column}' for 1 move.");
-                        _shell.WriteLine($"{player.TurnBytesUsed}/{player.TurnBytesMax} bytes used. (+{ColumnDisableMove.TurnBytesRequired})");
+                        _shell.WriteLine($"{(performer.MEMBytesUsed / 1000f).ToString("0.0#")}/{(performer.MEMBytesCapacity / 1000f).ToString("0.0#")}kB used. (+{(ColumnDisableMove.MEMBytesRequired / 1000f).ToString("0.0#")}kB)");
                     }
                     break;
                 default:
@@ -109,21 +109,20 @@ namespace STOLON
         public void EndTurn(bool force)
         {
             BoardCommandFlag flag = (BoardCommandFlag)_commandManager.ActiveFlag!;
-            Entity entity = flag.BoardWindow.Board.State.CurrentEntity;
+            Entity performer = flag.BoardWindow.Board.State.CurrentEntity;
 
             int turnIndex = flag.BoardWindow.Board.State.CurrentTurnIndex;
-            int entityTurnBytesRemaining = entity.TurnBytesRemaining;
 
             ThrowIfNotUserControlled(flag);
 
-            if (force || flag.BoardWindow.Board.State.CurrentEntity.TurnBytesUsed > 0)
+            if (force || flag.BoardWindow.Board.State.CurrentEntity.MEMBytesUsed > 0)
             {
                 flag.BoardWindow.Board.State.EndTurn();
-                _shell.WriteLine($"Ended turn {turnIndex} with {entityTurnBytesRemaining} bytes remaining.");
+                _shell.WriteLine($"Ended turn {turnIndex} with {(performer.MEMBytesFree / 1000f).ToString("0.0#")} kB remaining.");
             }
             else
             {
-                throw new CommandException($"Could not end turn as no bytes where used. Use the '--force' flag to bypass this check.");
+                throw new CommandException($"Could not end turn as no memory was used. Use the '--force' flag to bypass this check.");
             }
         }
 

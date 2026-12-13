@@ -62,6 +62,8 @@ namespace STOLON
     /// </summary>
     public abstract class Entity
     {
+        public int LastGravityMoveTurn = -1;
+
         public EntityDefinition Definition { get; }
 
         private IMoveProvider _moveProvider;
@@ -69,9 +71,25 @@ namespace STOLON
 
         public ImmutableArray<ConditionalNote> ActiveNotes { get; }
 
-        public int TurnBytesUsed { get; set; } // not actual bytes, fully managed by boardstate.
-        public int TurnBytesRemaining => TurnBytesMax - TurnBytesUsed;
-        public int TurnBytesMax { get; set; }
+        /// <summary>
+        /// The amount of bytes currently in use.
+        /// </summary>
+        public int MEMBytesUsed { get; set; }
+
+        /// <summary>
+        /// The amount of bytes currently free.
+        /// </summary>
+        public int MEMBytesFree => MEMBytesCapacity - MEMBytesUsed;
+
+        /// <summary>
+        /// The maximum MEM capacity, of this <see cref="Entity"/> instance. (In bytes.)
+        /// </summary>
+        public int MEMBytesCapacity { get; protected set; }
+
+        /// <summary>
+        /// The amount of bytes cleared from MEM at the end of each turn.
+        /// </summary>
+        public int MEMTurnClearAmount { get; protected set; }
 
         public Entity(EntityDefinition definition, IMoveProvider moveProvider)
         {
@@ -101,6 +119,13 @@ namespace STOLON
         }
 
         public virtual void OnMove(BoardState state, IMove move) { }
+
+        // utils
+
+        public void FreeMEM(int amountBytes)
+        {
+            MEMBytesUsed = Math.Max(0, MEMBytesUsed - amountBytes);
+        }
     }
 
     public static class EntityDrawingExtensions

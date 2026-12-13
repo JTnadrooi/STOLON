@@ -39,15 +39,12 @@ namespace STOLON
 
     public class SiloEntity : Entity
     {
-        internal int LastAbilityUse;
-        internal int AbilityCooldown;
+        public int LastAbilityUse = -1;
 
         public SiloEntity(EntityDefinition definition, ITexture2DCollection textures, IMoveProvider moveProvider) : base(definition, moveProvider)
         {
-            LastAbilityUse = -100;
-            AbilityCooldown = 2; // after each ability use, 2 turns must pass before it can be used again
-
-            TurnBytesMax = 128;
+            MEMBytesCapacity = 128 * 1000; // 128kB
+            MEMTurnClearAmount = 35 * 1000; // 35kB
         }
 
         public override bool HasWon(BoardState state)
@@ -59,10 +56,9 @@ namespace STOLON
         {
             List<IMove> availableMoves = new List<IMove>();
 
-            if (state.CurrentEntity.TurnBytesRemaining >= GravityAffectedMove.TurnBytesRequired)
-                availableMoves.AddRange(GravityAffectedMove.GetMoves(state));
+            availableMoves.AddRange(GravityAffectedMove.GetMoves(state, this));
 
-            if (GetTurnsUntilAbility(state) <= 0 && TurnBytesRemaining > ColumnDisableMove.TurnBytesRequired)
+            if (MEMBytesFree > ColumnDisableMove.MEMBytesRequired)
             {
                 for (int i = 0; i < state.Dimensions.X; i++)
                 {
@@ -73,21 +69,15 @@ namespace STOLON
             return availableMoves.ToArray();
         }
 
-        private int GetTurnsUntilAbility(BoardState state)
-            => (LastAbilityUse + AbilityCooldown + 1) - (state.CurrentTurnIndex);
-
         private bool IsWinOnCurrentTurnAllowed(BoardState state)
         {
-            return GetTurnsUntilAbility(state) <= 0;
+            return LastAbilityUse != state.CurrentTurnIndex;
         }
 
         public override Stat[] GetStats(BoardState state)
         {
-            int turnsUntilAbility = Math.Max(0, GetTurnsUntilAbility(state));
-            string abilityInContent = turnsUntilAbility == 0 ? "READY" : turnsUntilAbility.ToString();
-
             return [
-                new Stat("Abilty in",  abilityInContent),
+                Stat.CreateReady("Abilty", MEMBytesFree > ColumnDisableMove.MEMBytesRequired),
                 new Stat("Winnable turn",  IsWinOnCurrentTurnAllowed(state)),
             ];
         }
