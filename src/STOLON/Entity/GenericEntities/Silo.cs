@@ -47,7 +47,7 @@ namespace STOLON
             LastAbilityUse = -100;
             AbilityCooldown = 2; // after each ability use, 2 turns must pass before it can be used again
 
-            TurnBytesMax = 100;
+            TurnBytesMax = 128;
         }
 
         public override bool HasWon(BoardState state)
