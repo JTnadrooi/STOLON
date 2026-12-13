@@ -33,8 +33,6 @@ namespace STOLON
             private TextButton? _currentPlayerButton;
 
             private Vector2 _versusTextPos;
-            private SmoothBar _player1Bar;
-            private SmoothBar _player2Bar;
 
             public ShortcutView(BoardWindow window)
             {
@@ -87,9 +85,6 @@ namespace STOLON
                         playerWindow.TriggerFlash();
                     }
                 };
-
-                _player1Bar = new SmoothBar((float)_window._board.State.Player1.TurnBytesRemaining / (float)_window._board.State.Player1.TurnBytesMax);
-                _player2Bar = new SmoothBar((float)_window._board.State.Player2.TurnBytesRemaining / (float)_window._board.State.Player2.TurnBytesMax);
             }
 
             public void TriggerEndTurnWiggle()
@@ -153,19 +148,6 @@ namespace STOLON
                 _stats.Size = new Point(_bounds.Width - 2, _bounds.Height - (statsY - _bounds.Y) - 2);
                 _stats.Update(elapsedMilliseconds);
 
-                // bars
-                _player1Bar.Position = new Vector2(_bounds.X + ElementMargin, barsY);
-                _player2Bar.Position = new Vector2(_bounds.X + _bounds.Width - ElementMargin - _player2Bar.Width, barsY);
-
-                _player1Bar.TargetFillModifier = (float)_window._board.State.Player1.TurnBytesRemaining / (float)_window._board.State.Player1.TurnBytesMax;
-                _player2Bar.TargetFillModifier = (float)_window._board.State.Player2.TurnBytesRemaining / (float)_window._board.State.Player2.TurnBytesMax;
-
-                _player1Bar.Height = barsHeight;
-                _player2Bar.Height = barsHeight;
-
-                _player1Bar.Update(elapsedMilliseconds);
-                _player2Bar.Update(elapsedMilliseconds);
-
                 // misc
                 _currentPlayerButton =
                     _window._board.State.CurrentEntity == _window._board.State.Player1 ? _versusLeftButton :
@@ -198,9 +180,6 @@ namespace STOLON
                 }
 
                 _checkWinButton.Draw(drawingContext);
-
-                _player1Bar.Draw(drawingContext);
-                _player2Bar.Draw(drawingContext);
 
                 drawingContext.RegisterDraw(this, screenDrawBounds, _window);
             }
@@ -347,14 +326,6 @@ namespace STOLON
             _board.Camera.ScreenOffset = new Vector2(newOffsetX, 0);
 
             _board.Update(elapsedMilliseconds);
-        }
-
-        public void TriggerFocusToPlayerWindow()
-        {
-            PlayerWindow currentPlayerWindow = GetPlayerWindow(Board.State.CurrentEntity);
-            currentPlayerWindow.CurrentTab = PlayerWindow.WindowTab.Stats;
-            currentPlayerWindow.Focus();
-            currentPlayerWindow.TriggerWiggle();
         }
 
         public PlayerWindow GetPlayerWindow(Entity player)

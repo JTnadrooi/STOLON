@@ -2,8 +2,17 @@
 {
     public class Stat
     {
-        public string Label { get; }
+        public string? Label { get; }
         public string Content { get; set; }
+
+        public Stat(string label, int content) : this(label, content.ToString()) { }
+        public Stat(string label, bool content) : this(label, content ? "TRUE" : "FALSE") { }
+
+        public Stat(string content)
+        {
+            Label = null;
+            Content = content;
+        }
 
         public Stat(string label, string content)
         {
@@ -11,21 +20,9 @@
             Content = content;
         }
 
-        public Stat(string label, int content)
-        {
-            Label = label;
-            Content = content.ToString();
-        }
-
-        public Stat(string label, bool content)
-        {
-            Label = label;
-            Content = content ? "TRUE" : "FALSE";
-        }
-
         public override string ToString()
         {
-            return $"{{Label: {Label}, Content: {Content}}}";
+            return $"{{Label: {Label ?? "NULL"}, Content: {Content}}}";
         }
 
         public static Stat CreateReady(string label, bool isReady)
@@ -35,12 +32,12 @@
 
         public static Stat CreateDivider(int length = 5)
         {
-            return new Stat(new string('-', length), string.Empty);
+            return new Stat(new string('-', length));
         }
 
         public static Stat CreateTitle(string title)
         {
-            return new Stat(title, string.Empty);
+            return new Stat(title);
         }
     }
 
@@ -56,12 +53,16 @@
                 if (!first) sb.Append('\n');
                 first = false;
 
-                sb.Append(s.Label);
-                if (s.Content.Length > 0)
+                if (s.Label is null)
                 {
-                    sb.Append(": ");
+                    sb.Append(s.Content);
                 }
-                sb.Append(s.Content);
+                else
+                {
+                    sb.Append(s.Label);
+                    sb.Append(": ");
+                    sb.Append(s.Content);
+                }
             }
 
             return sb.ToString();

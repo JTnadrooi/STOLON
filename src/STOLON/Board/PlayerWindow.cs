@@ -1,4 +1,5 @@
-﻿using MonoGame.Extended.ECS;
+﻿using Microsoft.Xna.Framework;
+using MonoGame.Extended.ECS;
 using NAudio.Codecs;
 using System;
 using System.Collections.Generic;
@@ -12,12 +13,6 @@ namespace STOLON
 {
     public class PlayerWindow : Window
     {
-        public enum WindowTab
-        {
-            Profile,
-            Stats,
-        }
-
         private readonly Board _board;
         private readonly IInputManager _input;
         private readonly IFont2DCollection _fonts;
@@ -26,12 +21,19 @@ namespace STOLON
         private readonly ITexture2DCollection _textures;
 
         public const int Size = 128;
+        public const int StatsWidth = 96;
+        public const int BarWidth = 8;
         public const int CornerBlocksOrderContainerColumnCount = 2;
 
-        public WindowTab CurrentTab { get; set; }
         private StatsView _statsView;
+        private float _statsShowCoefficient;
 
-        private ButterflyButton _butterflyButton;
+        private float _barCoefficient;
+        private Vector2 _barPos;
+
+        private Texture2DAtlas _fanAtlas;
+        private AnimationController _fanAnimationController;
+        private const int FanSize = 13;
 
         public PlayerWindow(WindowDependencies deps, Board board, Entity entity) : base(deps, Size, Size)
         {
@@ -40,8 +42,6 @@ namespace STOLON
             Entity = entity;
             _textures = deps.Textures;
             _fonts = deps.Fonts;
-
-            _butterflyButton = new ButterflyButton(deps.Textures, deps.Fonts, deps.Input);
 
             //_cornerBlocksOrderContainer = new CornerBlocksOrderContainer(deps.Input, [
             //    new TextureElement("activate_ability1", deps.Textures["UI\\Window\\window_button_unlock"]),
@@ -56,6 +56,8 @@ namespace STOLON
             //], new Vector2(Size - CornerBlocksOrderContainer.ButtonSize * CornerBlocksOrderContainerColumnCount + CornerBlocksOrderContainerColumnCount, 0), CornerBlocksOrderContainerColumnCount);
 
             _statsView = new StatsView(deps.Fonts.Medium);
+            _fanAtlas = Texture2DAtlas.Create("fan_atlas", _textures["UI\\fan-13"], FanSize, FanSize);
+            _fanAnimationController = new AnimationController(_fanAtlas.RegionCount);
 
             IsResizable = false;
 
@@ -64,53 +66,71 @@ namespace STOLON
             //AddButton(new CloseWindowButton(deps.Textures));
         }
 
+        private string GetName()
+        {
+            int playerIndex = _board.State.GetPlayerIndex(Entity);
+            string windowName = Entity.Definition.Name + $" (Player {playerIndex + 1};{Board.GetPlayerSymbol(playerIndex)})";
+
+            if (_board.State.CurrentEntity == Entity) windowName += " (Current)";
+
+            return windowName;
+        }
+
         protected override void UpdateContents(int elapsedMilliseconds)
         {
-            _butterflyButton.Position = new Vector2(InnerBounds.Width - _butterflyButton.Width, 0);
-            _butterflyButton.Transform = Transform;
-            _butterflyButton.Update(elapsedMilliseconds);
+            Name = GetName();
 
-            int playerIndex = _board.State.GetPlayerIndex(Entity);
+            bool isMouseHovering = InnerBounds.Contains(_input.Mouse.Position) && _input.Mouse.IsOn(this);
 
-            Name = Entity.Definition.Name + $" (Player {playerIndex + 1};{Board.GetPlayerSymbol(playerIndex)})";
-            if (_board.State.CurrentEntity == Entity)
-            {
-                Name += " (Current)";
-            }
+            NumberHelper.Approach(ref _statsShowCoefficient, isMouseHovering ? 1 : 0, elapsedMilliseconds);
 
-            _statsView.SetStats(Entity.GetStats(_board.State));
+            List<Stat> stats = [
+                //new Stat("SRAM", $"{Entity.TurnBytesRemaining}/{Entity.TurnBytesMax}kB({(Entity.TurnBytesRemaining/(float)Entity.TurnBytesMax) * 100f}%)"),
+                new Stat("MEM", $"{((float)Entity.TurnBytesRemaining).ToString("0.0#")}/{((float)Entity.TurnBytesMax).ToString("0.0#")}kB"),
+                new Stat("MEM(%)", (Entity.TurnBytesRemaining/(float)Entity.TurnBytesMax).ToString("P0")),
+                Stat.CreateDivider(),
+                //Stat.CreateReady("Ability", true),
+            ];
 
-            if (_butterflyButton.IsLeftClicked || _butterflyButton.IsRightClicked)
-            {
-                CurrentTab = CurrentTab == WindowTab.Profile ? WindowTab.Stats : WindowTab.Profile;
-            }
-            _butterflyButton.Text = CurrentTab switch
-            {
-                WindowTab.Profile => "E", // entity
-                WindowTab.Stats => "S",
-                _ => string.Empty
-            };
+            stats.AddRange(Entity.GetStats(_board.State));
 
-            _statsView.Size = new Point(Size);
-            _statsView.Position = Vector2.Zero;
+            _statsView.SetStats(stats.ToArray());
+            _statsView.Size = new Point(StatsWidth, Size);
+            _statsView.Position = new Vector2(-StatsWidth + _statsShowCoefficient * (StatsWidth - BarWidth) + BarWidth, 0);
             _statsView.Update(elapsedMilliseconds);
+
+            // bar
+            _barPos = _statsView.Position + new Vector2(StatsWidth - BarWidth, 0);
+            NumberHelper.Approach(ref _barCoefficient, (float)Entity.TurnBytesRemaining / (float)Entity.TurnBytesMax, elapsedMilliseconds);
+
+            // fan
+            _fanAnimationController.Update(elapsedMilliseconds);
+            _fanAnimationController.Speed = Math.Max(0.4f, MathF.Pow(Entity.TurnBytesRemaining / (float)Entity.TurnBytesMax, 2));
         }
 
         protected override void DrawContents(DrawingContext drawingContext)
         {
-            switch (CurrentTab)
-            {
-                case WindowTab.Profile:
-                    drawingContext.Draw(Entity.Definition.Mipmaps[128], Vector2.Zero);
-                    break;
-                case WindowTab.Stats:
-                    _statsView.Draw(drawingContext);
-                    break;
-                default:
-                    break;
-            }
+            drawingContext.Draw(Entity.Definition.Mipmaps[128], Vector2.Zero);
 
-            _butterflyButton.Draw(drawingContext);
+            // statsview
+            drawingContext.DrawArea(new Rectangle(_statsView.Position.ToPoint(), new Point(StatsWidth, Size)), Color.Black);
+            drawingContext.DrawVerticalLine(_statsView.Position + new Vector2(StatsWidth, 0), Size, Color.White);
+            _statsView.Draw(drawingContext);
+
+            // statsview: bytes bar
+            drawingContext.DrawVerticalLine(_barPos, Size, Color.White);
+            drawingContext.DrawArea(new Rectangle(_barPos.ToPoint(), new Point(BarWidth, (int)(Size * _barCoefficient))), Color.White);
+
+            drawingContext.DrawVerticalLine(_barPos + new Vector2(1, 0), Size, Color.Black);
+            drawingContext.DrawVerticalLine(_barPos + new Vector2(BarWidth - 1, 0), Size, Color.Black);
+
+            //drawingContext.DrawString(_fonts.Medium, "100kB", _barPos, rotation: 90);
+
+            //drawingContext.DrawHorizontalLine(_statsView.Position + new Vector2(StatsWidth, 16), StatsWidth - _statsView.Position.X, Color.White);
+            //drawingContext.DrawArea(new Rectangle(Point.Zero, new Point(Size, 12)), Color.Black);
+            //drawingContext.DrawHorizontalLine(new Vector2(0, 12), Size, Color.White);
+
+            drawingContext.Draw(_fanAtlas[_fanAnimationController.CurrentFrameIndex], _barPos + new Vector2(-FanSize - 1, 0));
         }
     }
 }

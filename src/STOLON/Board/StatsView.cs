@@ -23,9 +23,12 @@
             _entries = stats ?? Array.Empty<Stat>();
         }
 
-        public void SetStats(ReadOnlySpan<Stat> stats)
+        /// <summary>
+        /// Does not make a defensive copy.
+        /// </summary>
+        public void SetStats(Stat[] stats)
         {
-            _entries = stats.ToArray();
+            _entries = stats;
         }
 
         public void Update(int elapsedMilliseconds)

@@ -76,26 +76,28 @@ namespace STOLON
                     char column = arg.Length > 1 ? throw new ArgumentException("Invalid column coords length.", nameof(arg)) : arg[0];
 
                     ColumnDisableMove move = new ColumnDisableMove(Board.GetColumnIndexFromChar(column));
-                    Entity entity = flag.BoardWindow.Board.State.CurrentEntity;
+                    Entity player = flag.BoardWindow.Board.State.CurrentEntity;
                     BoardState state = flag.BoardWindow.Board.State;
 
-                    if (!entity.GetAvailableMoves(state).Any(m => m.Equals(move)))
+                    if (!player.GetAvailableMoves(state).Any(m => m.Equals(move)))
                     {
                         flag.BoardWindow.Shortcuts.TriggerEndTurnWiggle();
-                        flag.BoardWindow.TriggerFocusToPlayerWindow();
+                        PlayerWindow currentPlayerWindow = flag.BoardWindow.GetPlayerWindow(player);
+                        currentPlayerWindow.Focus();
+                        currentPlayerWindow.TriggerWiggle();
                         throw new InvalidMoveCommandException($"Ability on column '{column}' is not available.");
                     }
 
-                    if (entity.TurnBytesRemaining < ColumnDisableMove.TurnBytesRequired)
+                    if (player.TurnBytesRemaining < ColumnDisableMove.TurnBytesRequired)
                     {
                         flag.BoardWindow.Shortcuts.TriggerEndTurnWiggle();
                         throw new NotEnoughBytesForMoveCommandException($"Not enough bytes remaining.");
                     }
                     else
                     {
-                        move.ApplyAndOnMove(flag.BoardWindow.Board.State, entity);
+                        move.ApplyAndOnMove(flag.BoardWindow.Board.State, player);
                         _shell.WriteLine($"Disabled column '{column}' for 1 move.");
-                        _shell.WriteLine($"{entity.TurnBytesUsed}/{entity.TurnBytesMax} bytes used. (+{ColumnDisableMove.TurnBytesRequired})");
+                        _shell.WriteLine($"{player.TurnBytesUsed}/{player.TurnBytesMax} bytes used. (+{ColumnDisableMove.TurnBytesRequired})");
                     }
                     break;
                 default:
