@@ -5,16 +5,16 @@ using System.Runtime.CompilerServices;
 
 namespace STOLON
 {
+    [Flags]
+    public enum UpdateTilesFlags
+    {
+        None = 0,
+        Move = 1 << 0,
+        Turn = 1 << 1,
+    }
+
     public sealed class BoardState
     {
-        [Flags]
-        private enum UpdateTilesFlags
-        {
-            None = 0,
-            Move = 1 << 0,
-            Turn = 1 << 1,
-        }
-
         public Point Dimensions => _dimensions;
         public Tile[,] Tiles => _tiles;
         public Entity CurrentEntity => _currentPlayerIndex == 0 ? Player1 : Player2;
@@ -22,11 +22,10 @@ namespace STOLON
         public Entity Player2 => _player2;
         public bool IsMirror => _player1.GetType() == _player2.GetType();
 
-        public int CurrentMoveIndex => _moveStack.Count;
+        public int CurrentMoveIndex { get; set; }
         public int CurrentTurnIndex { get; private set; }
         public int CurrentCycleIndex => (int)((float)CurrentTurnIndex / (float)PlayerCount);
 
-        public readonly Stack<(IMove, Entity)> _moveStack;
         private readonly Tile[,] _tiles;
         private readonly Entity _player1;
         private readonly Entity _player2;
@@ -43,7 +42,6 @@ namespace STOLON
             _player1 = player1;
             _player2 = player2;
             _dimensions = new Point(tiles.GetLength(0), tiles.GetLength(1));
-            _moveStack = new Stack<(IMove, Entity)>();
 
             _currentPlayerIndex = currentPlayer;
         }
@@ -147,20 +145,7 @@ namespace STOLON
             return true;
         }
 
-        public void RegisterMove(IMove move, Entity performer, int moveBytes)
-        {
-            _moveStack.Push((move, performer));
-            performer.MEMBytesUsed += moveBytes;
-
-            Console.WriteLine("Registered move with moveBytes(size): " + moveBytes);
-
-            if (performer.MEMBytesUsed > performer.MEMBytesCapacity)
-                throw new InvalidOperationException($"Performer TurnBytesUsed ('{performer.MEMBytesUsed}') cannot be more than performer TurnBytesMax ('{performer.MEMBytesCapacity}').");
-
-            UpdateTiles(UpdateTilesFlags.Move);
-        }
-
-        private void UpdateTiles(UpdateTilesFlags flags)
+        public void UpdateTiles(UpdateTilesFlags flags)
         {
             if (flags == UpdateTilesFlags.None) return;
 
@@ -183,12 +168,6 @@ namespace STOLON
                         }
                     }
                 }
-        }
-
-        public void Undo()
-        {
-            (IMove move, Entity entity) = _moveStack.Pop();
-            move.Undo(this, entity);
         }
 
         public int GetMaxMoves()

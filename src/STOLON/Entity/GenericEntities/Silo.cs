@@ -1,14 +1,14 @@
-﻿using System.Diagnostics.CodeAnalysis;
-
-namespace STOLON
+﻿namespace STOLON
 {
     public class SiloEntityDefinition : EntityDefinition
     {
         private readonly ITexture2DCollection _textures;
+        private readonly MoveApplierRegistry _moveApplierRegistry;
 
-        public SiloEntityDefinition(ITexture2DCollection textures) : base("silo", "Silo", "Sl", textures, "Silo desc", "Silo 28SHA")
+        public SiloEntityDefinition(ITexture2DCollection textures, MoveApplierRegistry moveApplierRegistry) : base("silo", "Silo", "Sl", textures, "Silo desc", "Silo 28SHA")
         {
             _textures = textures;
+            _moveApplierRegistry = moveApplierRegistry;
         }
 
         protected override EntityProfile ResolveProfile(ITexture2DCollection textures)
@@ -33,16 +33,19 @@ namespace STOLON
 
         public override Entity GetDefaultEntity(IMoveProvider moveProvider)
         {
-            return new SiloEntity(this, _textures, moveProvider);
+            return new SiloEntity(this, _textures, _moveApplierRegistry, moveProvider);
         }
     }
 
     public class SiloEntity : Entity
     {
         public int LastAbilityUse = -1;
+        private readonly MoveApplierRegistry _moveApplierRegistry;
 
-        public SiloEntity(EntityDefinition definition, ITexture2DCollection textures, IMoveProvider moveProvider) : base(definition, moveProvider)
+        public SiloEntity(EntityDefinition definition, ITexture2DCollection textures, MoveApplierRegistry moveApplierRegistry, IMoveProvider moveProvider) : base(definition, moveProvider)
         {
+            _moveApplierRegistry = moveApplierRegistry;
+
             MEMBytesCapacity = 128 * 1000; // 128kB
             MEMTurnClearAmount = 35 * 1000; // 35kB
         }
@@ -52,15 +55,15 @@ namespace STOLON
             return IsWinOnCurrentTurnAllowed(state) && state.SearchFor(SearchTarget.GetDefaultTargets(), state.GetPlayerIndex(this));
         }
 
-        public override int GetAvailableMoves(BoardState state, Span<IMove> buffer)
+        public override int GetAvailableMoves(BoardState state, Span<MoveData> buffer)
         {
-            int count = GravityAffectedMove.GetMoves(state, this, buffer);
+            int count = GravityAffectedMove.GetMoves(state, this, _moveApplierRegistry.Get<GravityAffectedMoveApplier>(), buffer);
 
             if (MEMBytesFree > ColumnDisableMove.MEMBytesRequired)
             {
                 for (int i = 0; i < state.Dimensions.X; i++)
                 {
-                    buffer[count++] = new ColumnDisableMove(i);
+                    buffer[count++] = ColumnDisableMove.CreateMoveForRow(i, _moveApplierRegistry.Get<ColumnDisableMoveApplier>());
                 }
             }
 
@@ -80,9 +83,9 @@ namespace STOLON
             ];
         }
 
-        public override void OnMove(BoardState state, IMove move)
+        public override void OnMove(BoardState state, MoveData move)
         {
-            if (move is ColumnDisableMove)
+            if (move.ApplierTypeCode == _moveApplierRegistry.Get<ColumnDisableMoveApplier>().TypeCode)
             {
                 Console.WriteLine("Not there.");
             }

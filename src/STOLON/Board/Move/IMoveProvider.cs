@@ -6,6 +6,6 @@ namespace STOLON
     {
         // called every frame for current turn IPlayer
         // might remove gameInfo param/type
-        bool TryGetMove(BoardState state, ReadOnlySpan<IMove> availableMoves, [NotNullWhen(true)] out IMove? pickedMove);
+        bool TryGetMove(BoardState state, ReadOnlySpan<MoveData> availableMoves, [NotNullWhen(true)] out MoveData? pickedMove);
     }
 }

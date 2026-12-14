@@ -13,11 +13,13 @@ namespace STOLON
     {
         private readonly CommandManager _commandManager;
         private readonly Shell _shell;
+        private readonly MoveApplierRegistry _moveApplierRegistry;
 
-        public BoardCommandProvider(CommandManager commandManager, Shell shell) : base("board")
+        public BoardCommandProvider(CommandManager commandManager, Shell shell, MoveApplierRegistry moveApplierRegistry) : base("board")
         {
             _commandManager = commandManager;
             _shell = shell;
+            _moveApplierRegistry = moveApplierRegistry;
         }
 
         private void ThrowIfNotUserControlled(BoardCommandFlag flag)
@@ -38,7 +40,7 @@ namespace STOLON
             ThrowIfNotUserControlled(flag);
 
             Point movePos = Board.GetPointFromCoords(coords);
-            GravityAffectedMove move = new GravityAffectedMove(movePos.X, movePos.Y);
+            MoveData move = GravityAffectedMove.Create(movePos.X, movePos.Y, _moveApplierRegistry.Get<GravityAffectedMoveApplier>());
             Entity performer = flag.BoardWindow.Board.State.CurrentEntity;
             BoardState state = flag.BoardWindow.Board.State;
 
@@ -49,12 +51,13 @@ namespace STOLON
             }
             else if (!performer.GetAvailableMoves(state).Any(m => m.Equals(move)))
             {
+                //Console.WriteLine(performer.GetAvailableMoves(state).ToJoinedString(", \n"));
                 //flag.BoardWindow.Shortcuts.TriggerEndTurnWiggle();
                 throw new InvalidMoveCommandException($"Move at '{coords}' is not available.");
             }
             else
             {
-                move.ApplyAndOnMove(state, performer);
+                _moveApplierRegistry.GetByCode(move.ApplierTypeCode).ApplyAndOnMove(state, performer, move);
 
                 _shell.WriteLine($"Placed token at '{coords}'.");
                 _shell.WriteLine($"{(performer.MEMBytesUsed / 1000f).ToString("0.0#")}/{(performer.MEMBytesCapacity / 1000f).ToString("0.0#")}kB used. (+{(GravityAffectedMove.MEMBytesRequired / 1000f).ToString("0.0#")}kB)");
@@ -75,7 +78,7 @@ namespace STOLON
                 case SiloEntity silo:
                     char column = arg.Length > 1 ? throw new ArgumentException("Invalid column coords length.", nameof(arg)) : arg[0];
 
-                    ColumnDisableMove move = new ColumnDisableMove(Board.GetColumnIndexFromChar(column));
+                    MoveData move = ColumnDisableMove.CreateMoveForRow(Board.GetColumnIndexFromChar(column), _moveApplierRegistry.Get<ColumnDisableMoveApplier>());
                     Entity performer = flag.BoardWindow.Board.State.CurrentEntity;
                     BoardState state = flag.BoardWindow.Board.State;
 
@@ -95,7 +98,7 @@ namespace STOLON
                     }
                     else
                     {
-                        move.ApplyAndOnMove(flag.BoardWindow.Board.State, performer);
+                        _moveApplierRegistry.GetByCode(move.ApplierTypeCode).ApplyAndOnMove(state, performer, move);
                         _shell.WriteLine($"Disabled column '{column}' for 1 move.");
                         _shell.WriteLine($"{(performer.MEMBytesUsed / 1000f).ToString("0.0#")}/{(performer.MEMBytesCapacity / 1000f).ToString("0.0#")}kB used. (+{(ColumnDisableMove.MEMBytesRequired / 1000f).ToString("0.0#")}kB)");
                     }

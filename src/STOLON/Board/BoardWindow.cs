@@ -198,6 +198,8 @@ namespace STOLON
         private ShortcutView _shortcuts;
 
         private readonly Board _board;
+        private readonly MoveApplierRegistry _moveApplierRegistry;
+
         public Board Board => _board;
         public ShortcutView Shortcuts => _shortcuts;
 
@@ -209,12 +211,14 @@ namespace STOLON
             ILogger logger,
             Shell shell,
             CommandManager commandManager,
+            MoveApplierRegistry moveApplierRegistry,
             Address address, Entity player1, Entity player2) : base(deps, InitialSizeX, InitialSizeY)
         {
             _fonts = deps.Fonts;
             _input = deps.Input;
             _logger = logger;
             _commandManager = commandManager;
+            _moveApplierRegistry = moveApplierRegistry;
             _address = address;
 
             BoardState initialState = address.GetInitialState(player1, player2);
@@ -301,10 +305,10 @@ namespace STOLON
             }
             else
             {
-                ReadOnlySpan<IMove> availableMoves = currentEntity.GetAvailableMoves(Board.State);
-                if (currentEntity.MoveProvider.TryGetMove(Board.State, availableMoves, out IMove? move))
+                ReadOnlySpan<MoveData> availableMoves = currentEntity.GetAvailableMoves(Board.State);
+                if (currentEntity.MoveProvider.TryGetMove(Board.State, availableMoves, out MoveData? move))
                 {
-                    move.ApplyAndOnMove(Board.State, currentEntity);
+                    _moveApplierRegistry.GetByCode(move.Value.ApplierTypeCode).ApplyAndOnMove(Board.State, currentEntity, move.Value);
                 }
             }
 
