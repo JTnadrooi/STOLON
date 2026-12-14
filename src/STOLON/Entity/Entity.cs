@@ -103,7 +103,7 @@ namespace STOLON
             throw new NotImplementedException();
         }
 
-        public virtual IMove[] GetAvailableMoves(BoardState state)
+        public virtual int GetAvailableMoves(BoardState state, Span<IMove> buffer)
         {
             throw new NotImplementedException();
         }
@@ -125,6 +125,14 @@ namespace STOLON
         public void FreeMEM(int amountBytes)
         {
             MEMBytesUsed = Math.Max(0, MEMBytesUsed - amountBytes);
+        }
+
+        public IMove[] GetAvailableMoves(BoardState state)
+        {
+            IMove[] buffer = new IMove[state.GetMaxMoves()];
+            int n = GetAvailableMoves(state, buffer);
+            if (n < 0 || n > buffer.Length) throw new InvalidOperationException("Buffer invalid.");
+            return buffer.AsSpan(0, n).ToArray();
         }
     }
 

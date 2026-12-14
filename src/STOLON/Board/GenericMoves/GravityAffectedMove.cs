@@ -153,13 +153,12 @@
             return Origin.ToString();
         }
 
-        public static GravityAffectedMove[] GetMoves(BoardState state, Entity performer)
+        public static int GetMoves(BoardState state, Entity performer, Span<IMove> buffer)
         {
-            if (performer.MEMBytesFree < GravityAffectedMove.MEMBytesRequired || performer.LastGravityMoveTurn == state.CurrentTurnIndex)
-                return Array.Empty<GravityAffectedMove>();
+            if (performer.MEMBytesFree < MEMBytesRequired || performer.LastGravityMoveTurn == state.CurrentTurnIndex)
+                return 0;
 
-            List<GravityAffectedMove> moves = new List<GravityAffectedMove>();
-
+            int count = 0;
             for (int x = 0; x < state.Dimensions.X; x++)
             {
                 for (int y = 0; y < state.Dimensions.Y; y++)
@@ -168,12 +167,13 @@
                     if (!state.TryGetTileAt(origin, out Tile? tile) || tile.Value.IsSolid() || tile.Value.HasAttribute(TileAttributes.Disabled))
                         continue;
 
-                    GravityAffectedMove move = new GravityAffectedMove(origin.X, origin.Y);
-                    moves.Add(move);
+                    if (count == buffer.Length)
+                        throw new ArgumentException("Buffer too small.", nameof(buffer));
+
+                    buffer[count++] = new GravityAffectedMove(origin.X, origin.Y);
                 }
             }
-
-            return moves.ToArray();
+            return count;
         }
     }
 }

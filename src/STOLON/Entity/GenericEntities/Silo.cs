@@ -52,21 +52,19 @@ namespace STOLON
             return IsWinOnCurrentTurnAllowed(state) && state.SearchFor(SearchTarget.GetDefaultTargets(), state.GetPlayerIndex(this));
         }
 
-        public override IMove[] GetAvailableMoves(BoardState state)
+        public override int GetAvailableMoves(BoardState state, Span<IMove> buffer)
         {
-            List<IMove> availableMoves = new List<IMove>();
-
-            availableMoves.AddRange(GravityAffectedMove.GetMoves(state, this));
+            int count = GravityAffectedMove.GetMoves(state, this, buffer);
 
             if (MEMBytesFree > ColumnDisableMove.MEMBytesRequired)
             {
                 for (int i = 0; i < state.Dimensions.X; i++)
                 {
-                    availableMoves.Add(new ColumnDisableMove(i));
+                    buffer[count++] = new ColumnDisableMove(i);
                 }
             }
 
-            return availableMoves.ToArray();
+            return count;
         }
 
         private bool IsWinOnCurrentTurnAllowed(BoardState state)

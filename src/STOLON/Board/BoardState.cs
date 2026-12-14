@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using System.Diagnostics.CodeAnalysis;
+using System.Numerics;
 using System.Runtime.CompilerServices;
 
 namespace STOLON
@@ -188,6 +189,13 @@ namespace STOLON
         {
             (IMove move, Entity entity) = _moveStack.Pop();
             move.Undo(this, entity);
+        }
+
+        public int GetMaxMoves()
+        {
+            int maxMoveCount = (int)BitOperations.RoundUpToPowerOf2((uint)(Dimensions.X * Dimensions.Y * 2));
+
+            return maxMoveCount;
         }
     }
 }
