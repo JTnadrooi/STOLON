@@ -108,10 +108,7 @@ namespace STOLON
             throw new NotImplementedException();
         }
 
-        public virtual Entity NodeCopy()
-        {
-            return this;
-        }
+        public abstract Entity NodeCopy();
 
         public virtual Stat[] GetStats(BoardState state)
         {

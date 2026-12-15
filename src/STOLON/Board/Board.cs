@@ -34,7 +34,7 @@ namespace STOLON
         {
             _textures = textures;
             _fonts = fonts;
-            InitialState = initialState.DeepCopy();
+            InitialState = initialState.NodeCopy();
 
             _state = initialState;
 

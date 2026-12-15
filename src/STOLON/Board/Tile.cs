@@ -46,6 +46,11 @@ namespace STOLON
             return new Rectangle(Position * new Point(Board.TileSize), new Point(Board.TileSize));
         }
 
+        public Tile DeepCopy()
+        {
+            return new Tile(Position, Attributes);
+        }
+
         public override string ToString()
         {
             if (Attributes == TileAttributes.None)

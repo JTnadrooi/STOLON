@@ -40,10 +40,12 @@
     public class SiloEntity : Entity
     {
         public int LastAbilityUse = -1;
+        private readonly ITexture2DCollection _textures;
         private readonly MoveApplierRegistry _moveApplierRegistry;
 
         public SiloEntity(EntityDefinition definition, ITexture2DCollection textures, MoveApplierRegistry moveApplierRegistry, IMoveProvider moveProvider) : base(definition, moveProvider)
         {
+            _textures = textures;
             _moveApplierRegistry = moveApplierRegistry;
 
             MEMBytesCapacity = 128 * 1000; // 128kB
@@ -89,6 +91,14 @@
             {
                 Console.WriteLine("Not there.");
             }
+        }
+
+        public override Entity NodeCopy()
+        {
+            SiloEntity copy = new SiloEntity(Definition, _textures, _moveApplierRegistry, MoveProvider);
+            copy.LastAbilityUse = LastAbilityUse;
+            copy.LastGravityMoveTurn = LastGravityMoveTurn;
+            return copy;
         }
     }
 }
