@@ -21,39 +21,39 @@ namespace STOLON
             return new SearchTarget(invertedNodes.ToArray());
         }
 
-        public static ReadOnlySpan<SearchTarget> GetDefaultTargets()
+        private static readonly SearchTarget[] s_defaultTargets =
         {
-            return new SearchTarget[] {
-                    new SearchTarget(new Point[]
-                    {
-                        Point.Zero,
-                        new Point(0, 1),
-                        new Point(0, 2),
-                        new Point(0, 3),
-                    }),
-                    new SearchTarget(new Point[]
-                    {
-                        Point.Zero,
-                        new Point(1, 0),
-                        new Point(2, 0),
-                        new Point(3, 0),
-                    }),
-                    new SearchTarget(new Point[]
-                    {
-                        Point.Zero,
-                        new Point(1, 1),
-                        new Point(2, 2),
-                        new Point(3, 3),
-                    }),
-                    new SearchTarget(new Point[]
-                    {
-                        Point.Zero,
-                        new Point(1, -1),
-                        new Point(2, -2),
-                        new Point(3, -3),
-                    }),
-            };
-        }
+            new SearchTarget(new Point[]
+            {
+                Point.Zero,
+                new Point(0, 1),
+                new Point(0, 2),
+                new Point(0, 3),
+            }),
+            new SearchTarget(new Point[]
+            {
+                Point.Zero,
+                new Point(1, 0),
+                new Point(2, 0),
+                new Point(3, 0),
+            }),
+            new SearchTarget(new Point[]
+            {
+                Point.Zero,
+                new Point(1, 1),
+                new Point(2, 2),
+                new Point(3, 3),
+            }),
+            new SearchTarget(new Point[]
+            {
+                Point.Zero,
+                new Point(1, -1),
+                new Point(2, -2),
+                new Point(3, -3),
+            }),
+        };
+
+        public static ReadOnlySpan<SearchTarget> GetDefaultTargets() => s_defaultTargets;
 
         // uncomment code below for type load error, very funny.
 
