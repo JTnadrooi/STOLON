@@ -206,6 +206,8 @@ namespace STOLON
         public float _targetZoom;
         public Vector2 _targetCameraPos;
 
+        private MoveData[] _moveBuffer;
+
         public BoardWindow(
             WindowDependencies deps,
             ILogger logger,
@@ -236,6 +238,8 @@ namespace STOLON
             IsSingleInstance = true;
             MinSize = new Point((int)(InitialSizeX * 1), (int)(InitialSizeY * .8));
             Name = "Board";
+
+            _moveBuffer = new MoveData[_board.State.GetMaxMoves()];
 
             //((BoardCommandProvider)_commandManager.Engine.Providers["board"]))
             _commandManager.SetFlag(new BoardCommandFlag(this, player1));
@@ -305,10 +309,11 @@ namespace STOLON
             }
             else
             {
-                ReadOnlySpan<MoveData> availableMoves = currentEntity.GetAvailableMoves(Board.State);
-                if (currentEntity.MoveProvider.TryGetMove(Board.State, availableMoves, out MoveData? move))
+                int moveCount = currentEntity.GetAvailableMoves(Board.State, _moveBuffer);
+                if (currentEntity.MoveProvider.TryGetMove(Board.State, _moveBuffer.AsSpan(0, moveCount), out MoveData? move))
                 {
-                    _moveApplierRegistry.GetByCode(move.Value.ApplierTypeCode).ApplyAndOnMove(Board.State, currentEntity, move.Value);
+                    Board.State.ApplyAndOnMove(_moveApplierRegistry, move.Value, currentEntity);
+                    Array.Clear(_moveBuffer);
                 }
             }
 
@@ -345,5 +350,7 @@ namespace STOLON
 
             _shortcuts.Draw(drawingContext);
         }
+
+
     }
 }

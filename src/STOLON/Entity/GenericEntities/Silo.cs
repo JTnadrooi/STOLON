@@ -14,7 +14,7 @@
         protected override EntityProfile ResolveProfile(ITexture2DCollection textures)
             => new EntityProfile("silo", textures, new Point(245, 180));
 
-        protected override (ConditionalNote[] allocationNotes, ConditionalNote[] abilityNotes) ResolveNotes()
+        protected override (ConditionalNote[] allocationNotes, ConditionalNote[] abilityNotes) ResolveNotes() // unusued
             => (
             [
                 new ConditionalNote(this, "Gains 20% valloc when Deceit is selected.", i => i.Contains("deceit"), ConditionalNotePolarity.Positive),
@@ -54,6 +54,7 @@
 
         public override bool HasWon(BoardState state)
         {
+            //return state.SearchFor(SearchTarget.GetDefaultTargets(), state.GetPlayerIndex(this));
             return IsWinOnCurrentTurnAllowed(state) && state.SearchFor(SearchTarget.GetDefaultTargets(), state.GetPlayerIndex(this));
         }
 
@@ -69,12 +70,16 @@
                 }
             }
 
+            buffer[count++] = MoveData.EndTurn;
+
             return count;
         }
 
         private bool IsWinOnCurrentTurnAllowed(BoardState state)
         {
-            return LastAbilityUse != state.CurrentTurnIndex;
+            // works but not really any pattern/searchtarget created during this being false still counts when this is true
+            // should add a "cannotwinusingthistile" attr
+            return LastAbilityUse != state.CurrentTurnIndex - state.PlayerCount;
         }
 
         public override Stat[] GetStats(BoardState state)
@@ -98,6 +103,7 @@
             SiloEntity copy = new SiloEntity(Definition, _textures, _moveApplierRegistry, MoveProvider);
             copy.LastAbilityUse = LastAbilityUse;
             copy.LastGravityMoveTurn = LastGravityMoveTurn;
+            copy.MEMBytesUsed = MEMBytesUsed;
             return copy;
         }
     }

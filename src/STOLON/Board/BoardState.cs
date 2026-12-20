@@ -17,13 +17,14 @@ namespace STOLON
     {
         public Point Dimensions => _dimensions;
         public Tile[,] Tiles => _tiles;
-        public Entity CurrentEntity => _currentPlayerIndex == 0 ? Player1 : Player2;
+        public Entity CurrentEntity => CurrentPlayerIndex == 0 ? Player1 : Player2;
         public Entity Player1 => _player1;
         public Entity Player2 => _player2;
         public bool IsMirror => _player1.GetType() == _player2.GetType();
 
-        public int CurrentMoveIndex { get; set; }
-        public int CurrentTurnIndex { get; private set; }
+        public int CurrentPlayerIndex;
+        public int CurrentMoveIndex;
+        public int CurrentTurnIndex;
         public int CurrentCycleIndex => (int)((float)CurrentTurnIndex / (float)PlayerCount);
 
         private readonly Tile[,] _tiles;
@@ -31,28 +32,25 @@ namespace STOLON
         private readonly Entity _player2;
         private readonly Point _dimensions;
 
-        public int _currentPlayerIndex;
-        public int CurrentPlayerIndex => _currentPlayerIndex;
-
         public int PlayerCount => 2;
 
-        public BoardState(Tile[,] tiles, Entity player1, Entity player2, int currentPlayer = 0)
+        public BoardState(Tile[,] tiles, Entity player1, Entity player2, int currentPlayerIndex = 0, int currentMoveIndex = 0, int currentTurnIndex = 0)
         {
             _tiles = tiles;
             _player1 = player1;
             _player2 = player2;
             _dimensions = new Point(tiles.GetLength(0), tiles.GetLength(1));
 
-            _currentPlayerIndex = currentPlayer;
+            CurrentPlayerIndex = currentPlayerIndex;
+            CurrentMoveIndex = currentMoveIndex;
+            CurrentTurnIndex = currentTurnIndex;
         }
 
         public void EndTurn()
         {
             CurrentEntity.FreeMEM(CurrentEntity.MEMTurnClearAmount);
-            _currentPlayerIndex = _currentPlayerIndex == 0 ? 1 : 0;  // 2 player support only for now...
+            CurrentPlayerIndex = CurrentPlayerIndex == 0 ? 1 : 0;  // 2 player support only for now...
             CurrentTurnIndex++;
-
-            Console.WriteLine("Ended turn.");
             UpdateTiles(UpdateTilesFlags.Turn);
         }
 
@@ -69,7 +67,7 @@ namespace STOLON
                 for (int y = 0; y < _dimensions.Y; y++)
                     resultTiles[x, y] = _tiles[x, y].DeepCopy();
 
-            return new BoardState(resultTiles, _player1.NodeCopy(), _player2.NodeCopy(), _currentPlayerIndex);
+            return new BoardState(resultTiles, _player1.NodeCopy(), _player2.NodeCopy(), CurrentPlayerIndex, CurrentMoveIndex, CurrentTurnIndex);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -175,6 +173,45 @@ namespace STOLON
             int maxMoveCount = (int)BitOperations.RoundUpToPowerOf2((uint)(Dimensions.X * Dimensions.Y * 2));
 
             return maxMoveCount;
+        }
+
+        public void Apply(MoveApplierRegistry moveApplierRegistry, in MoveData move, Entity performer)
+        {
+            if (move == MoveData.EndTurn)
+            {
+                EndTurn();
+            }
+            else if (move == MoveData.DeclareWin) // unused
+            {
+
+            }
+            else
+
+            {
+                moveApplierRegistry.GetByCode(move.ApplierTypeCode).Apply(this, performer, move);
+            }
+        }
+
+        public void ApplyAndOnMove(MoveApplierRegistry moveApplierRegistry, in MoveData move, Entity performer)
+        {
+            Apply(moveApplierRegistry, move, performer);
+            performer.OnMove(this, move);
+        }
+
+        public bool IsTerminal(out int winner)
+        {
+            if (Player1.HasWon(this))
+            {
+                winner = 0;
+                return true;
+            }
+            if (Player2.HasWon(this))
+            {
+                winner = 1;
+                return true;
+            }
+            winner = -1;
+            return false;
         }
     }
 }
