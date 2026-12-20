@@ -7,11 +7,26 @@ using System.Threading.Tasks;
 
 namespace STOLON
 {
-    public sealed class NegamaxMoveProvider : IMoveProvider
+    public readonly struct EvaluatedMoveData
     {
-        private const int WinScore = 1_000_000;
+        public readonly MoveData Move;
+        public readonly int Score;
+
+        public EvaluatedMoveData(MoveData moveData, int score)
+        {
+            Move = moveData;
+            Score = score;
+        }
+    }
+
+    public class NegamaxMoveProvider : IMoveProvider
+    {
+        public virtual int WinScore => 1_000_000;
+
         private readonly MoveApplierRegistry _moveApplierRegistry;
         private readonly int _depth;
+
+        private Task<MoveData>? _pendingComputeTask;
 
         public NegamaxMoveProvider(MoveApplierRegistry registry, int depth = 7) // seven is the minimum to prevent early game [oo, xx] fastwin
         {
@@ -19,72 +34,73 @@ namespace STOLON
             _depth = depth;
         }
 
-        public bool TryGetMove(BoardState state, ReadOnlySpan<MoveData> availableMoves, [NotNullWhen(true)] out MoveData? pickedMove)
+        public virtual bool TryGetMove(BoardState state, ReadOnlySpan<MoveData> availableMoves, [NotNullWhen(true)] out MoveData? pickedMove)
         {
-            pickedMove = default;
             if (availableMoves.IsEmpty) throw new Exception();
-
-            // remove moves that have the same result as others
-            MoveData[] uniqueMoves = availableMoves.ToArray()
-                .Select(m =>
-                {
-                    GravityAffectedMoveApplier gravityAffectedMoveApplier = _moveApplierRegistry.Get<GravityAffectedMoveApplier>();
-                    if (m.ApplierTypeCode == gravityAffectedMoveApplier.TypeCode)
-                    {
-                        return GravityAffectedMove.GetNormalized(m, state, gravityAffectedMoveApplier);
-                    }
-                    else
-                    {
-                        return m;
-                    }
-                })
-                .Distinct()
-                .ToArray();
-
-            (MoveData move, int score)[] moveScores = new (MoveData move, int score)[uniqueMoves.Length];
-
-            Parallel.For(0, uniqueMoves.Length, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, System.Environment.ProcessorCount / 2) }, i =>
+            if (availableMoves.Length == 1)
             {
-                MoveData move = uniqueMoves[i];
-
-                BoardState child = state.NodeCopy();
-                Entity performer = child.CurrentEntity;
-                child.Apply(_moveApplierRegistry, move, performer);
-
-                int score = Negamax(child, _depth - 1, int.MinValue / 2, int.MaxValue / 2);
-                if (child.CurrentPlayerIndex != state.CurrentPlayerIndex)
-                    score = -score;
-
-                moveScores[i] = (move, score);
-            });
-
-            // first move with the best score wins for now
-            int bestScore = int.MinValue;
-            MoveData? bestMove = null;
-            foreach ((MoveData move, int score) in moveScores)
-            {
-                if (bestMove is null || score > bestScore)
-                {
-                    bestScore = score;
-                    bestMove = move;
-                }
+                pickedMove = availableMoves[0];
+                return true;
             }
 
-            if (bestMove is null) throw new Exception();
-            pickedMove = bestMove;
-
-            Console.WriteLine("---");
-            foreach ((MoveData move, int score) in moveScores)
+            if (_pendingComputeTask == null)
             {
-                //if (score != 0)
-                Console.WriteLine((move.ToString(_moveApplierRegistry), score));
-            }
-            Console.WriteLine("---");
+                BoardState stateSnapshot = state.NodeCopy();
+                MoveData[] movesSnapshot = availableMoves.ToArray();
 
-            return true;
+                _pendingComputeTask = Task.Run(() =>
+                {
+                    MoveData[] uniqueMoves = movesSnapshot
+                        .Select(m =>
+                        {
+                            GravityAffectedMoveApplier gravityAffectedMoveApplier = _moveApplierRegistry.Get<GravityAffectedMoveApplier>();
+                            if (m.ApplierTypeCode == gravityAffectedMoveApplier.TypeCode)
+                            {
+                                return GravityAffectedMove.GetNormalized(m, stateSnapshot, gravityAffectedMoveApplier);
+                            }
+                            else
+                            {
+                                return m;
+                            }
+                        })
+                        .Distinct()
+                        .ToArray();
+
+                    EvaluatedMoveData[] moveScores = new EvaluatedMoveData[uniqueMoves.Length];
+
+                    Parallel.For(0, uniqueMoves.Length, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, System.Environment.ProcessorCount / 2) }, i =>
+                    {
+                        MoveData move = uniqueMoves[i];
+
+                        BoardState child = stateSnapshot.NodeCopy();
+                        Entity performer = child.CurrentEntity;
+                        child.Apply(_moveApplierRegistry, move, performer);
+
+                        int score = Negamax(child, _depth - 1, int.MinValue / 2, int.MaxValue / 2);
+                        if (child.CurrentPlayerIndex != stateSnapshot.CurrentPlayerIndex)
+                            score = -score;
+
+                        moveScores[i] = new EvaluatedMoveData(move, score);
+                    });
+
+                    return Pick(moveScores);
+                });
+            }
+
+            if (_pendingComputeTask.IsCompleted)
+            {
+                pickedMove = _pendingComputeTask.GetAwaiter().GetResult();
+                _pendingComputeTask = null;
+                return true;
+            }
+            else // still searching
+            {
+                pickedMove = null;
+                return false;
+            }
         }
 
-        private int Negamax(BoardState state, int depth, int alpha, int beta)
+        protected int Negamax(BoardState state, int depth, int alpha, int beta)
         {
             if (state.IsTerminal(out int winner))
             {
@@ -102,7 +118,7 @@ namespace STOLON
                 }
             }
 
-            if (depth == 0) return 0; // no eval for now; all non-terminal leaves are ties
+            if (depth == 0) return Evaluate(state);
 
             int best = int.MinValue;
 
@@ -127,5 +143,28 @@ namespace STOLON
             return best;
         }
 
+        protected virtual int Evaluate(BoardState state) // does NOT eval terminal states
+        {
+            return 0;
+        }
+
+        protected virtual MoveData Pick(EvaluatedMoveData[] evaluatedMoves)
+        {
+            // first move with the best score wins
+            int bestScore = int.MinValue;
+            MoveData? bestMove = null;
+            foreach (EvaluatedMoveData evaluatedMoveData in evaluatedMoves)
+            {
+                if (bestMove is null || evaluatedMoveData.Score > bestScore)
+                {
+                    bestScore = evaluatedMoveData.Score;
+                    bestMove = evaluatedMoveData.Move;
+                }
+            }
+
+            if (bestMove is null) throw new Exception();
+
+            return bestMove.Value;
+        }
     }
 }
