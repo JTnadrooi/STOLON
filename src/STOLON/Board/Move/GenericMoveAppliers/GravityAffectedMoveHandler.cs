@@ -2,9 +2,9 @@
 
 namespace STOLON
 {
-    public sealed class GravityAffectedMoveApplier : MoveApplier
+    public sealed class GravityAffectedMoveHandler : MoveHandler
     {
-        public GravityAffectedMoveApplier() : base()
+        public GravityAffectedMoveHandler() : base()
         {
         }
 
@@ -12,8 +12,8 @@ namespace STOLON
         {
             ThrowIfInvalidMove(move);
 
-            Span<Point> pathBuffer = stackalloc Point[GravityAffectedMove.MaxMovePathLength];
-            int pathLength = GravityAffectedMove.GetPath(move, pathBuffer, this, state);
+            Span<Point> pathBuffer = stackalloc Point[MaxMovePathLength];
+            int pathLength = GetPath(move, pathBuffer, state);
             Point finalPos = pathBuffer[pathLength - 1];
 
             TileAttributes attributes = TileAttribute.GetOccupiedTileAttributeFor(state.GetPlayerIndex(performer));
@@ -24,7 +24,7 @@ namespace STOLON
             state.AddAttributes(finalPos, attributes);
 
             state.CurrentMoveIndex++;
-            performer.MEMBytesUsed += GravityAffectedMove.MEMBytesRequired;
+            performer.MEMBytesUsed += MEMBytesRequired;
             state.UpdateTiles(UpdateTilesFlags.Move);
         }
 
@@ -41,30 +41,19 @@ namespace STOLON
 
             return "@ " + Board.GetCoordsFromPoint(move.Origin);
         }
-    }
 
-    public static class GravityAffectedMove
-    {
         /// <summary>
         /// Represents the maxmimum amount of tiles a token can travel.
         /// </summary>
         public const int MaxMovePathLength = 128;
         public const int MEMBytesRequired = 5600;
 
-        private static void ThrowIfInvalidMove(in MoveData move, GravityAffectedMoveApplier gravityAffectedMoveApplier)
-        {
-            if (move.ApplierTypeCode != gravityAffectedMoveApplier.TypeCode)
-            {
-                throw new InvalidOperationException("Cannot handle unknown move: " + move.ToString());
-            }
-        }
-
         /// <summary>
-        /// Returns a <see cref="GravityAffectedMoveApplier"/> with the same eventual placement position, but with an origin that maximises the amount of tiles the token passes through.
+        /// Returns a <see cref="GravityAffectedMoveHandler"/> with the same eventual placement position, but with an origin that maximises the amount of tiles the token passes through.
         /// </summary>
-        public static MoveData GetNormalized(in MoveData move, BoardState state, GravityAffectedMoveApplier gravityAffectedMoveApplier)
+        public MoveData GetNormalized(in MoveData move, BoardState state)
         {
-            ThrowIfInvalidMove(move, gravityAffectedMoveApplier);
+            ThrowIfInvalidMove(move);
 
             Tile originTile = state.Tiles[move.Origin.X, move.Origin.Y];
 
@@ -103,35 +92,35 @@ namespace STOLON
                 newOrigin = candidatePos;
             }
 
-            return new MoveData(newOrigin.X, newOrigin.Y, move.ApplierTypeCode);
+            return new MoveData(newOrigin.X, newOrigin.Y, move.HandlerTypeCode);
         }
 
         /// <summary>
         /// Gets if the token placed by this move passes through the specified <paramref name="pos"/>.
         /// </summary>
-        public static bool PassesThrough(in MoveData move, Point pos, GravityAffectedMoveApplier gravityAffectedMoveApplier, BoardState state)
+        public bool PassesThrough(in MoveData move, Point pos, BoardState state)
         {
-            ThrowIfInvalidMove(move, gravityAffectedMoveApplier);
+            ThrowIfInvalidMove(move);
 
             Span<Point> buffer = stackalloc Point[MaxMovePathLength];
-            int count = GetPath(move, buffer, gravityAffectedMoveApplier, state);
+            int count = GetPath(move, buffer, state);
             for (int i = 0; i < count; i++)
                 if (buffer[i] == pos)
                     return true;
             return false;
         }
 
-        public static MoveData Create(int x, int y, GravityAffectedMoveApplier gravityAffectedMoveApplier) => new MoveData(x, y, gravityAffectedMoveApplier.TypeCode);
-        public static MoveData Create(Point origin, GravityAffectedMoveApplier gravityAffectedMoveApplier) => new MoveData(origin, gravityAffectedMoveApplier.TypeCode);
+        public MoveData Create(int x, int y) => new MoveData(x, y, TypeCode);
+        public MoveData Create(Point origin) => new MoveData(origin, TypeCode);
 
         /// <summary>
         /// Fills a <see cref="Span{Point}"/> with the path taken by the token, starting from <see cref="Origin"/> until it stops.
         /// </summary>
         /// <param name="buffer">The span to fill with path points. Preferably longer than <see cref="MaxMovePathLength"/>.</param>
         /// <returns>The number of points written to the buffer.</returns>
-        public static int GetPath(in MoveData move, Span<Point> buffer, GravityAffectedMoveApplier gravityAffectedMoveApplier, BoardState state)
+        public int GetPath(in MoveData move, Span<Point> buffer, BoardState state)
         {
-            ThrowIfInvalidMove(move, gravityAffectedMoveApplier);
+            ThrowIfInvalidMove(move);
 
             int count = 0;
             Point current = move.Origin;
@@ -164,14 +153,14 @@ namespace STOLON
         /// <summary>
         /// Creates an array of all points the token passes through, from <see cref="Origin"/> to its final resting place. See also; <see cref="GetPath(Span{Microsoft.Xna.Framework.Point}, BoardState)"/>.
         /// </summary>
-        public static Point[] GetPath(in MoveData move, GravityAffectedMoveApplier gravityAffectedMoveApplier, BoardState state)
+        public Point[] GetPath(in MoveData move, BoardState state)
         {
             Span<Point> buffer = stackalloc Point[MaxMovePathLength];
-            int count = GetPath(move, buffer, gravityAffectedMoveApplier, state);
+            int count = GetPath(move, buffer, state);
             return buffer.Slice(0, count).ToArray();
         }
 
-        public static int GetMoves(BoardState state, Entity performer, GravityAffectedMoveApplier gravityAffectedMoveApplier, Span<MoveData> buffer)
+        public int GetMoves(BoardState state, Entity performer, Span<MoveData> buffer)
         {
             if (performer.MEMBytesFree < MEMBytesRequired || performer.LastGravityMoveTurn == state.CurrentTurnIndex)
                 return 0;
@@ -188,7 +177,7 @@ namespace STOLON
                     if (count == buffer.Length)
                         throw new ArgumentException("Buffer too small.", nameof(buffer));
 
-                    buffer[count++] = new MoveData(origin.X, origin.Y, gravityAffectedMoveApplier.TypeCode);
+                    buffer[count++] = Create(origin.X, origin.Y);
                 }
             }
 

@@ -8,13 +8,13 @@ namespace STOLON
     {
         private readonly IInputManager _input;
         private readonly Kernel _kernel;
-        private readonly MoveApplierRegistry _moveApplierRegistry;
+        private readonly MoveHandlerRegistry _moveHandlerRegistry;
 
-        public UserMoveProvider(IInputManager input, Kernel kernel, MoveApplierRegistry moveApplierRegistry)
+        public UserMoveProvider(IInputManager input, Kernel kernel, MoveHandlerRegistry moveHandlerRegistry)
         {
             _input = input;
             _kernel = kernel;
-            _moveApplierRegistry = moveApplierRegistry;
+            _moveHandlerRegistry = moveHandlerRegistry;
         }
 
         public bool TryGetMove(BoardState state, ReadOnlySpan<MoveData> availableMoves, [NotNullWhen(true)] out MoveData? pickedMove)
@@ -45,8 +45,8 @@ namespace STOLON
                 {
                     case SiloEntity:
 
-                        ColumnDisableMoveApplier columnDisableMoveApplier = _moveApplierRegistry.Get<ColumnDisableMoveApplier>();
-                        command = columnDisableMoveApplier.GetCommand(ColumnDisableMove.CreateMoveForRow(clickedTile.Value.X, columnDisableMoveApplier));
+                        ColumnDisableMoveHandler columnDisableMoveHandler = _moveHandlerRegistry.Get<ColumnDisableMoveHandler>();
+                        command = columnDisableMoveHandler.GetCommand(columnDisableMoveHandler.CreateForRow(clickedTile.Value.X));
                         break;
                     default:
                         throw new InvalidOperationException();
@@ -56,8 +56,8 @@ namespace STOLON
             }
             else if (_input.Mouse.IsClicked(MouseButton.Left))
             {
-                GravityAffectedMoveApplier gravityAffectedMoveApplier = _moveApplierRegistry.Get<GravityAffectedMoveApplier>();
-                command = gravityAffectedMoveApplier.GetCommand(GravityAffectedMove.Create(clickedTile.Value.X, clickedTile.Value.Y, gravityAffectedMoveApplier));
+                GravityAffectedMoveHandler gravityAffectedMoveHandler = _moveHandlerRegistry.Get<GravityAffectedMoveHandler>();
+                command = gravityAffectedMoveHandler.GetCommand(gravityAffectedMoveHandler.Create(clickedTile.Value.X, clickedTile.Value.Y));
                 return true;
             }
 

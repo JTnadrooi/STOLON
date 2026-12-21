@@ -1,8 +1,10 @@
 ﻿namespace STOLON
 {
-    public sealed class ColumnDisableMoveApplier : MoveApplier
+    public sealed class ColumnDisableMoveHandler : MoveHandler
     {
-        public ColumnDisableMoveApplier() : base()
+        public const int MEMBytesRequired = 92200; // 92.2kB, cap=128 so 
+
+        public ColumnDisableMoveHandler() : base()
         {
 
         }
@@ -22,7 +24,7 @@
             }
 
             state.CurrentMoveIndex++;
-            performer.MEMBytesUsed += ColumnDisableMove.MEMBytesRequired;
+            performer.MEMBytesUsed += MEMBytesRequired;
             state.UpdateTiles(UpdateTilesFlags.Move);
         }
 
@@ -39,15 +41,10 @@
 
             return "a@ " + Board.GetCharFromColumnIndex(move.Origin.X);
         }
-    }
 
-    public static class ColumnDisableMove
-    {
-        public const int MEMBytesRequired = 92200; // 92.2kB, cap=128 so 
-
-        public static MoveData CreateMoveForRow(int r, ColumnDisableMoveApplier columnDisableMoveApplier)
+        public MoveData CreateForRow(int r)
         {
-            return new MoveData(r, 0, columnDisableMoveApplier.TypeCode);
+            return new MoveData(r, 0, TypeCode);
         }
     }
 }

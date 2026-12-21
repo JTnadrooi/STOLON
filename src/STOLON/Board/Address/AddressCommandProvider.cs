@@ -14,7 +14,7 @@ namespace STOLON
         private readonly ILogger _logger;
         private readonly IInputManager _input;
         private readonly Kernel _kernel;
-        private readonly MoveApplierRegistry _moveApplierRegistry;
+        private readonly MoveHandlerRegistry _moveHandlerRegistry;
 
         public AddressCommandProvider(
             WindowDependencies windowDeps,
@@ -25,7 +25,7 @@ namespace STOLON
             CommandManager commandManager,
             Shell shell,
             Kernel kernel,
-            MoveApplierRegistry moveApplierRegistry,
+            MoveHandlerRegistry moveHandlerRegistry,
             EntityDefinition[] entityDefinitions,
             Address[] addresses) : base("addr")
         {
@@ -39,7 +39,7 @@ namespace STOLON
             _logger = logger;
             _input = input;
             _kernel = kernel;
-            _moveApplierRegistry = moveApplierRegistry;
+            _moveHandlerRegistry = moveHandlerRegistry;
         }
 
         private Address GetAddress(string address)
@@ -49,7 +49,7 @@ namespace STOLON
 
         private Entity GetEntity(string id)
         {
-            return _entityDefinitions.First(d => d.Id == id).GetDefaultEntity(new UserMoveProvider(_input, _kernel, _moveApplierRegistry));
+            return _entityDefinitions.First(d => d.Id == id).GetDefaultEntity(new UserMoveProvider(_input, _kernel, _moveHandlerRegistry));
         }
 
         [KernelCommand("Set the target adress.", Id = "addr set", Aliases = ["sadr"])]
@@ -150,7 +150,7 @@ namespace STOLON
                 throw new CommandException("Cannot initialize address without both players set.");
             }
 
-            _shell.WriteWindow(new BoardWindow(_windowDeps, _logger, _shell, _commandManager, _moveApplierRegistry, flag.Address, flag.Player1, flag.Player2));
+            _shell.WriteWindow(new BoardWindow(_windowDeps, _logger, _shell, _commandManager, _moveHandlerRegistry, flag.Address, flag.Player1, flag.Player2));
 
             _shell.WriteLine($"Initialized address '{flag.Address}' with {flag.Player1.Definition.Id ?? "NO_SELECT"} (player1) and {flag.Player2.Definition.Id ?? "NO_SELECT"} (player2).");
         }

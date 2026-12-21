@@ -175,7 +175,7 @@ namespace STOLON
             return maxMoveCount;
         }
 
-        public void Apply(MoveApplierRegistry moveApplierRegistry, in MoveData move, Entity performer)
+        public void Apply(MoveHandlerRegistry moveHandlerRegistry, in MoveData move, Entity performer)
         {
             if (move == MoveData.EndTurn)
             {
@@ -188,13 +188,13 @@ namespace STOLON
             else
 
             {
-                moveApplierRegistry.GetByCode(move.ApplierTypeCode).Apply(this, performer, move);
+                moveHandlerRegistry.GetByCode(move.HandlerTypeCode).Apply(this, performer, move);
             }
         }
 
-        public void ApplyAndOnMove(MoveApplierRegistry moveApplierRegistry, in MoveData move, Entity performer)
+        public void ApplyAndOnMove(MoveHandlerRegistry moveHandlerRegistry, in MoveData move, Entity performer)
         {
-            Apply(moveApplierRegistry, move, performer);
+            Apply(moveHandlerRegistry, move, performer);
             performer.OnMove(this, move);
         }
 
@@ -213,5 +213,32 @@ namespace STOLON
             winner = -1;
             return false;
         }
+
+        //public override int GetHashCode()
+        //{
+        //    unchecked
+        //    {
+        //        // FNV-1a -ish
+        //        const int prime = 16777619;
+        //        int hash = (int)2166136261;
+
+        //        hash = (hash ^ CurrentPlayerIndex) * prime;
+        //        hash = (hash ^ CurrentMoveIndex) * prime;
+        //        hash = (hash ^ CurrentTurnIndex) * prime;
+        //        hash = (hash ^ _player1.GetHashCode()) * prime;
+        //        hash = (hash ^ _player2.GetHashCode()) * prime;
+
+        //        for (int x = 0; x < _dimensions.X; x++)
+        //        {
+        //            for (int y = 0; y < _dimensions.Y; y++)
+        //            {
+        //                Tile t = _tiles[x, y];
+        //                hash = (hash ^ (int)t.Attributes) * prime;
+        //            }
+        //        }
+
+        //        return hash;
+        //    }
+        //}
     }
 }

@@ -23,14 +23,14 @@ namespace STOLON
     {
         public virtual int WinScore => 1_000_000;
 
-        private readonly MoveApplierRegistry _moveApplierRegistry;
+        private readonly MoveHandlerRegistry _moveHandlerRegistry;
         private readonly int _depth;
 
         private Task<MoveData>? _pendingComputeTask;
 
-        public NegamaxMoveProvider(MoveApplierRegistry registry, int depth = 7) // seven is the minimum to prevent early game [oo, xx] fastwin
+        public NegamaxMoveProvider(MoveHandlerRegistry registry, int depth = 7) // seven is the minimum to prevent early game [oo, xx] fastwin
         {
-            _moveApplierRegistry = registry;
+            _moveHandlerRegistry = registry;
             _depth = depth;
         }
 
@@ -53,10 +53,10 @@ namespace STOLON
                     MoveData[] uniqueMoves = movesSnapshot
                         .Select(m =>
                         {
-                            GravityAffectedMoveApplier gravityAffectedMoveApplier = _moveApplierRegistry.Get<GravityAffectedMoveApplier>();
-                            if (m.ApplierTypeCode == gravityAffectedMoveApplier.TypeCode)
+                            GravityAffectedMoveHandler gravityAffectedMoveHandler = _moveHandlerRegistry.Get<GravityAffectedMoveHandler>();
+                            if (m.HandlerTypeCode == gravityAffectedMoveHandler.TypeCode)
                             {
-                                return GravityAffectedMove.GetNormalized(m, stateSnapshot, gravityAffectedMoveApplier);
+                                return gravityAffectedMoveHandler.GetNormalized(m, stateSnapshot);
                             }
                             else
                             {
@@ -74,7 +74,7 @@ namespace STOLON
 
                         BoardState child = stateSnapshot.NodeCopy();
                         Entity performer = child.CurrentEntity;
-                        child.Apply(_moveApplierRegistry, move, performer);
+                        child.Apply(_moveHandlerRegistry, move, performer);
 
                         int score = Negamax(child, _depth - 1, int.MinValue / 2, int.MaxValue / 2);
                         if (child.CurrentPlayerIndex != stateSnapshot.CurrentPlayerIndex)
@@ -130,7 +130,7 @@ namespace STOLON
             {
                 BoardState child = state.NodeCopy();
                 Entity performer = child.CurrentEntity;
-                child.Apply(_moveApplierRegistry, buffer[i], performer);
+                child.Apply(_moveHandlerRegistry, buffer[i], performer);
 
                 bool flipped = child.CurrentPlayerIndex != state.CurrentPlayerIndex; // not every moves flips the current player. one turn can contain multiple moves
                 int value = flipped ? -Negamax(child, depth - 1, -beta, -alpha) : Negamax(child, depth - 1, alpha, beta);

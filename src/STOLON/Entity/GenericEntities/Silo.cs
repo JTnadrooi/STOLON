@@ -3,12 +3,12 @@
     public class SiloEntityDefinition : EntityDefinition
     {
         private readonly ITexture2DCollection _textures;
-        private readonly MoveApplierRegistry _moveApplierRegistry;
+        private readonly MoveHandlerRegistry _moveHandlerRegistry;
 
-        public SiloEntityDefinition(ITexture2DCollection textures, MoveApplierRegistry moveApplierRegistry) : base("silo", "Silo", "Sl", textures, "Silo desc", "Silo 28SHA")
+        public SiloEntityDefinition(ITexture2DCollection textures, MoveHandlerRegistry moveHandlerRegistry) : base("silo", "Silo", "Sl", textures, "Silo desc", "Silo 28SHA")
         {
             _textures = textures;
-            _moveApplierRegistry = moveApplierRegistry;
+            _moveHandlerRegistry = moveHandlerRegistry;
         }
 
         protected override EntityProfile ResolveProfile(ITexture2DCollection textures)
@@ -33,7 +33,7 @@
 
         public override Entity GetDefaultEntity(IMoveProvider moveProvider)
         {
-            return new SiloEntity(this, _textures, _moveApplierRegistry, moveProvider);
+            return new SiloEntity(this, _textures, _moveHandlerRegistry, moveProvider);
         }
     }
 
@@ -41,12 +41,12 @@
     {
         public int LastAbilityUse = -1;
         private readonly ITexture2DCollection _textures;
-        private readonly MoveApplierRegistry _moveApplierRegistry;
+        private readonly MoveHandlerRegistry _moveHandlerRegistry;
 
-        public SiloEntity(EntityDefinition definition, ITexture2DCollection textures, MoveApplierRegistry moveApplierRegistry, IMoveProvider moveProvider) : base(definition, moveProvider)
+        public SiloEntity(EntityDefinition definition, ITexture2DCollection textures, MoveHandlerRegistry moveHandlerRegistry, IMoveProvider moveProvider) : base(definition, moveProvider)
         {
             _textures = textures;
-            _moveApplierRegistry = moveApplierRegistry;
+            _moveHandlerRegistry = moveHandlerRegistry;
 
             MEMBytesCapacity = 128 * 1000; // 128kB
             MEMTurnClearAmount = 35 * 1000; // 35kB
@@ -60,13 +60,16 @@
 
         public override int GetAvailableMoves(BoardState state, Span<MoveData> buffer)
         {
-            int count = GravityAffectedMove.GetMoves(state, this, _moveApplierRegistry.Get<GravityAffectedMoveApplier>(), buffer);
+            GravityAffectedMoveHandler gravityAffectedMoveHandler = _moveHandlerRegistry.Get<GravityAffectedMoveHandler>();
+            ColumnDisableMoveHandler columnDisableMoveHandler = _moveHandlerRegistry.Get<ColumnDisableMoveHandler>();
 
-            if (MEMBytesFree > ColumnDisableMove.MEMBytesRequired)
+            int count = gravityAffectedMoveHandler.GetMoves(state, this, buffer);
+
+            if (MEMBytesFree > ColumnDisableMoveHandler.MEMBytesRequired)
             {
                 for (int i = 0; i < state.Dimensions.X; i++)
                 {
-                    buffer[count++] = ColumnDisableMove.CreateMoveForRow(i, _moveApplierRegistry.Get<ColumnDisableMoveApplier>());
+                    buffer[count++] = columnDisableMoveHandler.CreateForRow(i);
                 }
             }
 
@@ -85,14 +88,14 @@
         public override Stat[] GetStats(BoardState state)
         {
             return [
-                Stat.CreateReady("Abilty", MEMBytesFree > ColumnDisableMove.MEMBytesRequired),
+                Stat.CreateReady("Abilty", MEMBytesFree > ColumnDisableMoveHandler.MEMBytesRequired),
                 new Stat("Winnable turn",  IsWinOnCurrentTurnAllowed(state)),
             ];
         }
 
         public override void OnMove(BoardState state, MoveData move)
         {
-            if (move.ApplierTypeCode == _moveApplierRegistry.Get<ColumnDisableMoveApplier>().TypeCode)
+            if (move.HandlerTypeCode == _moveHandlerRegistry.Get<ColumnDisableMoveHandler>().TypeCode)
             {
                 Console.WriteLine("Not there.");
             }
@@ -100,7 +103,7 @@
 
         public override Entity NodeCopy()
         {
-            SiloEntity copy = new SiloEntity(Definition, _textures, _moveApplierRegistry, MoveProvider);
+            SiloEntity copy = new SiloEntity(Definition, _textures, _moveHandlerRegistry, MoveProvider);
             copy.LastAbilityUse = LastAbilityUse;
             copy.LastGravityMoveTurn = LastGravityMoveTurn;
             copy.MEMBytesUsed = MEMBytesUsed;

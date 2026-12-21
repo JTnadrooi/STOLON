@@ -13,13 +13,13 @@ namespace STOLON
     {
         private readonly CommandManager _commandManager;
         private readonly Shell _shell;
-        private readonly MoveApplierRegistry _moveApplierRegistry;
+        private readonly MoveHandlerRegistry _moveHandlerRegistry;
 
-        public BoardCommandProvider(CommandManager commandManager, Shell shell, MoveApplierRegistry moveApplierRegistry) : base("board")
+        public BoardCommandProvider(CommandManager commandManager, Shell shell, MoveHandlerRegistry moveHandlerRegistry) : base("board")
         {
             _commandManager = commandManager;
             _shell = shell;
-            _moveApplierRegistry = moveApplierRegistry;
+            _moveHandlerRegistry = moveHandlerRegistry;
         }
 
         private void ThrowIfNotUserControlled(BoardCommandFlag flag)
@@ -40,11 +40,11 @@ namespace STOLON
             ThrowIfNotUserControlled(flag);
 
             Point movePos = Board.GetPointFromCoords(coords);
-            MoveData move = GravityAffectedMove.Create(movePos.X, movePos.Y, _moveApplierRegistry.Get<GravityAffectedMoveApplier>());
+            MoveData move = _moveHandlerRegistry.Get<GravityAffectedMoveHandler>().Create(movePos.X, movePos.Y);
             Entity performer = flag.BoardWindow.Board.State.CurrentEntity;
             BoardState state = flag.BoardWindow.Board.State;
 
-            if (performer.MEMBytesFree < GravityAffectedMove.MEMBytesRequired)
+            if (performer.MEMBytesFree < GravityAffectedMoveHandler.MEMBytesRequired)
             {
                 flag.BoardWindow.Shortcuts.TriggerEndTurnWiggle();
                 throw new NotEnoughBytesForMoveCommandException();
@@ -57,10 +57,10 @@ namespace STOLON
             }
             else
             {
-                state.ApplyAndOnMove(_moveApplierRegistry, move, performer);
+                state.ApplyAndOnMove(_moveHandlerRegistry, move, performer);
 
                 _shell.WriteLine($"Placed token at '{coords}'.");
-                _shell.WriteLine($"{(performer.MEMBytesUsed / 1000f).ToString("0.0#")}/{(performer.MEMBytesCapacity / 1000f).ToString("0.0#")}kB used. (+{(GravityAffectedMove.MEMBytesRequired / 1000f).ToString("0.0#")}kB)");
+                _shell.WriteLine($"{(performer.MEMBytesUsed / 1000f).ToString("0.0#")}/{(performer.MEMBytesCapacity / 1000f).ToString("0.0#")}kB used. (+{(GravityAffectedMoveHandler.MEMBytesRequired / 1000f).ToString("0.0#")}kB)");
             }
         }
 
@@ -78,7 +78,7 @@ namespace STOLON
                 case SiloEntity silo:
                     char column = arg.Length > 1 ? throw new ArgumentException("Invalid column coords length.", nameof(arg)) : arg[0];
 
-                    MoveData move = ColumnDisableMove.CreateMoveForRow(Board.GetColumnIndexFromChar(column), _moveApplierRegistry.Get<ColumnDisableMoveApplier>());
+                    MoveData move = _moveHandlerRegistry.Get<ColumnDisableMoveHandler>().CreateForRow(Board.GetColumnIndexFromChar(column));
                     Entity performer = flag.BoardWindow.Board.State.CurrentEntity;
                     BoardState state = flag.BoardWindow.Board.State;
 
@@ -91,16 +91,16 @@ namespace STOLON
                         throw new InvalidMoveCommandException($"Ability on column '{column}' is not available.");
                     }
 
-                    if (performer.MEMBytesFree < ColumnDisableMove.MEMBytesRequired)
+                    if (performer.MEMBytesFree < ColumnDisableMoveHandler.MEMBytesRequired)
                     {
                         flag.BoardWindow.Shortcuts.TriggerEndTurnWiggle();
                         throw new NotEnoughBytesForMoveCommandException($"Not enough MEM remaining.");
                     }
                     else
                     {
-                        state.ApplyAndOnMove(_moveApplierRegistry, move, performer);
+                        state.ApplyAndOnMove(_moveHandlerRegistry, move, performer);
                         _shell.WriteLine($"Disabled column '{column}' for 1 move.");
-                        _shell.WriteLine($"{(performer.MEMBytesUsed / 1000f).ToString("0.0#")}/{(performer.MEMBytesCapacity / 1000f).ToString("0.0#")}kB used. (+{(ColumnDisableMove.MEMBytesRequired / 1000f).ToString("0.0#")}kB)");
+                        _shell.WriteLine($"{(performer.MEMBytesUsed / 1000f).ToString("0.0#")}/{(performer.MEMBytesCapacity / 1000f).ToString("0.0#")}kB used. (+{(ColumnDisableMoveHandler.MEMBytesRequired / 1000f).ToString("0.0#")}kB)");
                     }
                     break;
                 default:
