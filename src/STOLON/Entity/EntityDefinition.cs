@@ -1,0 +1,63 @@
+﻿namespace STOLON
+{
+    [Dependency(ServiceLifetime.Singleton)]
+    public abstract class EntityDefinition : IDialogueProvider, IMipmapped, IEquatable<EntityDefinition>
+    {
+        /// <summary>
+        /// Gets the full/display name of this <see cref="Entity"/>.
+        /// </summary>
+        public string FullName { get; }
+
+        public EntityProfile Profile { get; }
+
+        public IReadOnlyDictionary<int, Texture2D> Mipmaps => Profile.Mipmaps;
+
+        public string Description { get; }
+
+        /// <summary>
+        /// Gets the unique Id of this <see cref="Entity"/>, no capitals.
+        /// </summary>
+        public string Id { get; }
+
+        public string Name { get; }
+
+        public string SymbolNotation { get; }
+
+        public ConditionalNote[] AbilityNotes { get; }
+
+        public ConditionalNote[] AllocationNotes { get; }
+
+        public EntityDefinition(string id, string name, string symbolNotation, ITexture2DCollection textures, string? description = null, string? fullName = null)
+        {
+            Id = id;
+            Name = name;
+            SymbolNotation = symbolNotation;
+            FullName = fullName ?? name;
+            Description = description ?? string.Empty;
+
+            Profile = ResolveProfile(textures);
+            (AllocationNotes, AbilityNotes) = ResolveNotes();
+        }
+
+        protected virtual EntityProfile ResolveProfile(ITexture2DCollection textures)
+            => new EntityProfile(Id, textures);
+
+        protected virtual (ConditionalNote[] allocationNotes, ConditionalNote[] abilityNotes) ResolveNotes()
+            => (Array.Empty<ConditionalNote>(), Array.Empty<ConditionalNote>());
+
+        public bool Equals(EntityDefinition? other) => other is not null && other.Id == Id;
+
+        public virtual int GetVirtualAllocation(EntitySelection info)
+            => info.GetAllocation(Id);
+
+        public abstract Entity GetDefaultEntity(IMoveProvider? moveProvider);
+        public abstract IMoveProvider GetDefaultMoveProvider(Entity entity);
+
+        public Entity GetDefaultEntityWithDefaultMoveProvider()
+        {
+            Entity entity = GetDefaultEntity(null);
+            entity.MoveProvider = GetDefaultMoveProvider(entity);
+            return entity;
+        }
+    }
+}

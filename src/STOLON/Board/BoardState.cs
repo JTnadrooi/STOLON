@@ -18,11 +18,13 @@ namespace STOLON
         public Point Dimensions => _dimensions;
         public Tile[,] Tiles => _tiles;
         public Entity CurrentEntity => CurrentPlayerIndex == 0 ? Player1 : Player2;
+        public Entity OtherEntity => OtherPlayerIndex == 0 ? Player1 : Player2;
         public Entity Player1 => _player1;
         public Entity Player2 => _player2;
         public bool IsMirror => _player1.GetType() == _player2.GetType();
 
         public int CurrentPlayerIndex;
+        public int OtherPlayerIndex => CurrentPlayerIndex == 0 ? 1 : 0;
         public int CurrentMoveIndex;
         public int CurrentTurnIndex;
         public int CurrentCycleIndex => (int)((float)CurrentTurnIndex / (float)PlayerCount);
@@ -211,6 +213,63 @@ namespace STOLON
                 return true;
             }
             winner = -1;
+            return false;
+        }
+
+        public bool TryGetTileUnder(Point position, [NotNullWhen(true)] out Tile? tile)
+        {
+            if (!TryGetTileAt(position, out Tile? source))
+            {
+                tile = default;
+                return false;
+            }
+
+            Point gravity = source.Value.GetGravityVector();
+
+            if (gravity.X == 0 && gravity.Y == 0)
+            {
+                tile = default;
+                return false;
+            }
+
+            Point target = new Point(position.X + gravity.X, position.Y + gravity.Y);
+
+            if (TryGetTileAt(target, out Tile? result))
+            {
+                tile = result;
+                return true;
+            }
+
+            tile = default;
+            return false;
+        }
+
+        public bool HasImmediateWin(Entity player, MoveHandlerRegistry moveHandlerRegistry)
+        {
+            if (IsTerminal(out _)) return false;
+
+            int playerIndex = GetPlayerIndex(player);
+
+            BoardState hypothetical = NodeCopy();
+
+            if (hypothetical.CurrentPlayerIndex != playerIndex)
+                hypothetical.EndTurn();
+
+            Span<MoveData> buffer = stackalloc MoveData[hypothetical.GetMaxMoves() + 1];
+            int moveCount = player.GetAvailableMoves(hypothetical, buffer);
+
+            for (int i = 0; i < moveCount; i++)
+            {
+                BoardState child = hypothetical.NodeCopy();
+                Entity performer = child.CurrentEntity; // == player
+                child.Apply(moveHandlerRegistry, buffer[i], performer);
+
+                if (child.IsTerminal(out int winner) && winner == playerIndex)
+                {
+                    return true;
+                }
+            }
+
             return false;
         }
 

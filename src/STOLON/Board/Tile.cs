@@ -46,6 +46,13 @@ namespace STOLON
             return new Rectangle(Position * new Point(Board.TileSize), new Point(Board.TileSize));
         }
 
+        public Point GetGravityVector()
+        {
+            if (HasAttribute(TileAttributes.GravDown)) return new Point(0, -1);
+            if (HasAttribute(TileAttributes.GravUp)) return new Point(0, 1);
+            return new Point(0, 0);
+        }
+
         public Tile DeepCopy()
         {
             return new Tile(Position, Attributes);

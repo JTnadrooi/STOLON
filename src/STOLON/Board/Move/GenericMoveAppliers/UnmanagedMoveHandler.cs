@@ -12,12 +12,12 @@ namespace STOLON
     {
         public override void Apply(BoardState state, Entity performer, in MoveData move)
         {
-            throw new InvalidOperationException();
+            throw new InvalidOperationException("Move unmanaged by any movehandler, behavior logic is embedded in boardstate.");
         }
 
         public override string GetCommand(in MoveData move)
         {
-            throw new InvalidOperationException();
+            throw new InvalidOperationException("Move unmanaged by any movehandler, behavior logic is embedded in boardstate.");
         }
 
         public override void Undo(BoardState state, Entity performer, in MoveData move)

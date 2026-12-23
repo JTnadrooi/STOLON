@@ -2,7 +2,7 @@
 {
     public sealed class ColumnDisableMoveHandler : MoveHandler
     {
-        public const int MEMBytesRequired = 92200; // 92.2kB, cap=128 so 
+        public const int MEMBytesRequired = 92_200; // 92.2kB, cap=128 so 
 
         public ColumnDisableMoveHandler() : base()
         {

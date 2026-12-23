@@ -1,9 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace STOLON
 {
@@ -11,11 +7,43 @@ namespace STOLON
     {
         public readonly MoveData Move;
         public readonly int Score;
+        public readonly BoardState ParentState;
+        public readonly BoardState ChildState;
 
-        public EvaluatedMoveData(MoveData moveData, int score)
+        public EvaluatedMoveData(MoveData moveData, BoardState parentState, BoardState childState, int score)
         {
             Move = moveData;
+            ParentState = parentState;
+            ChildState = childState;
             Score = score;
+        }
+
+        public override string ToString()
+        {
+            return $"{{Move: {Move}, Score: {Score}}}";
+        }
+
+        public string ToString(MoveHandlerRegistry moveHandlerRegistry)
+        {
+            return $"{{Move: {Move.ToString(moveHandlerRegistry)}, Score: {Score}}}";
+        }
+
+        public static MoveData PickHighestMoveWithScore(ReadOnlySpan<EvaluatedMoveData> moves) => PickHighestMoveWithScore(moves.ToArray().Select(m => (m.Move, m.Score)).ToArray());
+        public static MoveData PickHighestMoveWithScore(ReadOnlySpan<(MoveData Move, int Score)> moves)
+        {
+            (MoveData move, int score)? bestMove = null;
+            for (int i = 0; i < moves.Length; i++)
+            {
+                (MoveData move, int score) move = moves[i];
+                if (bestMove is null || move.score > bestMove.Value.score)
+                {
+                    bestMove = move;
+                }
+            }
+
+            if (bestMove is null) throw new Exception();
+
+            return bestMove.Value.move;
         }
     }
 
@@ -26,11 +54,12 @@ namespace STOLON
         private readonly MoveHandlerRegistry _moveHandlerRegistry;
         private readonly int _depth;
 
-        private Task<MoveData>? _pendingComputeTask;
+        private Task<EvaluatedMoveData[]>? _pendingComputeTask;
+        private Stopwatch? _pendingComputeTaskStopwatch;
 
-        public NegamaxMoveProvider(MoveHandlerRegistry registry, int depth = 7) // seven is the minimum to prevent early game [oo, xx] fastwin
+        public NegamaxMoveProvider(MoveHandlerRegistry moveHandlerRegistry, int depth = 7) // 7 is the minimum to prevent early game [oo, xx] fastwin
         {
-            _moveHandlerRegistry = registry;
+            _moveHandlerRegistry = moveHandlerRegistry;
             _depth = depth;
         }
 
@@ -48,6 +77,7 @@ namespace STOLON
                 BoardState stateSnapshot = state.NodeCopy();
                 MoveData[] movesSnapshot = availableMoves.ToArray();
 
+                _pendingComputeTaskStopwatch = Stopwatch.StartNew();
                 _pendingComputeTask = Task.Run(() =>
                 {
                     MoveData[] uniqueMoves = movesSnapshot
@@ -80,16 +110,36 @@ namespace STOLON
                         if (child.CurrentPlayerIndex != stateSnapshot.CurrentPlayerIndex)
                             score = -score;
 
-                        moveScores[i] = new EvaluatedMoveData(move, score);
+                        moveScores[i] = new EvaluatedMoveData(move, stateSnapshot, child, score);
+
+                        //Console.WriteLine(moveScores[i].ToString(_moveHandlerRegistry));
                     });
 
-                    return Pick(moveScores);
+                    return moveScores;
                 });
             }
 
             if (_pendingComputeTask.IsCompleted)
             {
-                pickedMove = _pendingComputeTask.GetAwaiter().GetResult();
+                EvaluatedMoveData[] moveScores = _pendingComputeTask.GetAwaiter().GetResult();
+                Console.WriteLine($"move calc complete, took {_pendingComputeTaskStopwatch.ElapsedMilliseconds}ms");
+                EvaluatedMoveData[] evaluatedMoveScores = moveScores.Select(evaluatedMove =>
+                    new EvaluatedMoveData(
+                        evaluatedMove.Move,
+                        evaluatedMove.ParentState,
+                        evaluatedMove.ChildState,
+                        DeepEvaluate(evaluatedMove)
+                    )
+                ).ToArray();
+
+                foreach (var ms in evaluatedMoveScores)
+                {
+                    //Console.WriteLine(ms.Move.ToString(_moveHandlerRegistry) + " " + ms.Score);
+                }
+
+                pickedMove = Pick(evaluatedMoveScores);
+
+                _pendingComputeTaskStopwatch = null;
                 _pendingComputeTask = null;
                 return true;
             }
@@ -104,9 +154,11 @@ namespace STOLON
         {
             if (state.IsTerminal(out int winner))
             {
+                // "prefer" logic commented out bc that will be for the outer evaluator to decide. (+ uncommenting also makes it a bit slower, ~15%)
                 if (winner == state.CurrentPlayerIndex)
                 {
-                    return WinScore - _depth + depth; // prefer faster wins
+                    //return WinScore - _depth + depth; // prefer faster wins
+                    return WinScore;
                 }
                 else if (winner < 0) // terminal but no winner (tie)
                 {
@@ -114,16 +166,25 @@ namespace STOLON
                 }
                 else
                 {
-                    return -WinScore + _depth - depth; // prefer slower losses
+                    //return -WinScore + _depth - depth; // prefer slower losses
+                    return -WinScore;
                 }
             }
 
-            if (depth == 0) return Evaluate(state);
+            // commented bc (findings); 
+            // whatever value this returns will need to be scored from the perspective of the AI, not the current player (reason unknown as the win check doesnt need to be inverted and is from current perspective)
+            // also, this returning to many different values makes the algorithm super slow
+            // for now the eval will only apply to the outerloop
+            //if (depth == 0) return Evaluate(state);
+            if (depth == 0)
+            {
+                return 0;
+            }
 
             int best = int.MinValue;
 
             // generate moves for this state (includes the move that ends the turn (MoveData.EndTurn), its returned from GetAvailableMoves())
-            Span<MoveData> buffer = stackalloc MoveData[state.GetMaxMoves() + 1];
+            Span<MoveData> buffer = stackalloc MoveData[state.GetMaxMoves()];
             int n = state.CurrentEntity.GetAvailableMoves(state, buffer);
 
             for (int i = 0; i < n; i++)
@@ -143,28 +204,14 @@ namespace STOLON
             return best;
         }
 
-        protected virtual int Evaluate(BoardState state) // does NOT eval terminal states
+        protected virtual int DeepEvaluate(EvaluatedMoveData evaluatedMoveData)
         {
-            return 0;
+            return evaluatedMoveData.Score;
         }
 
         protected virtual MoveData Pick(EvaluatedMoveData[] evaluatedMoves)
         {
-            // first move with the best score wins
-            int bestScore = int.MinValue;
-            MoveData? bestMove = null;
-            foreach (EvaluatedMoveData evaluatedMoveData in evaluatedMoves)
-            {
-                if (bestMove is null || evaluatedMoveData.Score > bestScore)
-                {
-                    bestScore = evaluatedMoveData.Score;
-                    bestMove = evaluatedMoveData.Move;
-                }
-            }
-
-            if (bestMove is null) throw new Exception();
-
-            return bestMove.Value;
+            return EvaluatedMoveData.PickHighestMoveWithScore(evaluatedMoves);
         }
     }
 }
