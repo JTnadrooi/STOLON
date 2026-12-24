@@ -50,14 +50,12 @@
         public virtual int GetVirtualAllocation(EntitySelection info)
             => info.GetAllocation(Id);
 
-        public abstract Entity GetDefaultEntity(IMoveProvider? moveProvider);
-        public abstract IMoveProvider GetDefaultMoveProvider(Entity entity);
+        public abstract Entity GetDefaultEntity(MoveProvider? moveProvider);
+        public abstract MoveProvider GetDefaultMoveProvider(MoveProviderRegistry moveProviderRegistry);
 
-        public Entity GetDefaultEntityWithDefaultMoveProvider()
+        public Entity GetDefaultEntityWithDefaultMoveProvider(MoveProviderRegistry moveProviderRegistry)
         {
-            Entity entity = GetDefaultEntity(null);
-            entity.MoveProvider = GetDefaultMoveProvider(entity);
-            return entity;
+            return GetDefaultEntity(GetDefaultMoveProvider(moveProviderRegistry));
         }
     }
 }

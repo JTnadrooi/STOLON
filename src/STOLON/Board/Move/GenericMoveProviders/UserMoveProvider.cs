@@ -4,8 +4,10 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace STOLON
 {
-    public sealed class UserMoveProvider : IMoveProvider
+    public sealed class UserMoveProvider : MoveProvider
     {
+        public override string Id => "user";
+
         private readonly IInputManager _input;
         private readonly Kernel _kernel;
         private readonly MoveHandlerRegistry _moveHandlerRegistry;
@@ -17,7 +19,7 @@ namespace STOLON
             _moveHandlerRegistry = moveHandlerRegistry;
         }
 
-        public bool TryGetMove(BoardState state, ReadOnlySpan<MoveData> availableMoves, [NotNullWhen(true)] out MoveData? pickedMove)
+        public override bool TryGetMove(BoardState state, ReadOnlySpan<MoveData> availableMoves, [NotNullWhen(true)] out MoveData? pickedMove)
             => throw new NotSupportedException("UserMoveProvider emit move commands via TryGetMoveCommand as they do not apply moves directly.");
 
         public bool TryGetMoveCommand(BoardState state, [NotNullWhen(true)] out string? command)

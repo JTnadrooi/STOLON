@@ -13,6 +13,14 @@ namespace STOLON
         Turn = 1 << 1,
     }
 
+    public enum Gamemode
+    {
+        [AsitLib.CommandLine.Signature("pvcom")]
+        PvCOM,
+        [AsitLib.CommandLine.Signature("pvp")]
+        PvP,
+    }
+
     public sealed class BoardState
     {
         public Point Dimensions => _dimensions;

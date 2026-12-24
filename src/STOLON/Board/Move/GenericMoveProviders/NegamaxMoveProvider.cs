@@ -3,12 +3,13 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace STOLON
 {
-    public readonly struct EvaluatedMoveData
+    public class EvaluatedMoveData
     {
-        public readonly MoveData Move;
-        public readonly int Score;
-        public readonly BoardState ParentState;
-        public readonly BoardState ChildState;
+        public MoveData Move { get; }
+        public int Score { get; }
+        public BoardState ParentState { get; }
+        public BoardState ChildState { get; }
+        public Entity Performer => ParentState.CurrentEntity;
 
         public EvaluatedMoveData(MoveData moveData, BoardState parentState, BoardState childState, int score)
         {
@@ -47,8 +48,10 @@ namespace STOLON
         }
     }
 
-    public class NegamaxMoveProvider : IMoveProvider
+    public class NegamaxMoveProvider : MoveProvider
     {
+        public override string Id => "negamax";
+
         public virtual int WinScore => 1_000_000;
 
         private readonly MoveHandlerRegistry _moveHandlerRegistry;
@@ -63,7 +66,7 @@ namespace STOLON
             _depth = depth;
         }
 
-        public virtual bool TryGetMove(BoardState state, ReadOnlySpan<MoveData> availableMoves, [NotNullWhen(true)] out MoveData? pickedMove)
+        public override bool TryGetMove(BoardState state, ReadOnlySpan<MoveData> availableMoves, [NotNullWhen(true)] out MoveData? pickedMove)
         {
             if (availableMoves.IsEmpty) throw new Exception();
             if (availableMoves.Length == 1)

@@ -13,9 +13,9 @@ namespace STOLON
 
         public EntityDefinition Definition { get; }
 
-        private IMoveProvider? _moveProvider;
+        private MoveProvider? _moveProvider;
         [AllowNull]
-        public IMoveProvider MoveProvider
+        public MoveProvider MoveProvider
         {
             get => _moveProvider ?? throw new InvalidOperationException(this.GetType().Name + " instance has no MoveProvider.");
             set => _moveProvider = value;
@@ -43,7 +43,7 @@ namespace STOLON
         /// </summary>
         public int MEMTurnClearAmount { get; protected set; }
 
-        public Entity(EntityDefinition definition, IMoveProvider? moveProvider)
+        public Entity(EntityDefinition definition, MoveProvider? moveProvider)
         {
             _moveProvider = moveProvider;
 

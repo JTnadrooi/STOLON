@@ -31,14 +31,14 @@
                 .ApplyMultiplierWhen(info.Entries.Count > 3, 0.5f)
                 .End();
 
-        public override Entity GetDefaultEntity(IMoveProvider? moveProvider)
+        public override Entity GetDefaultEntity(MoveProvider? moveProvider)
         {
             return new SiloEntity(this, _textures, _moveHandlerRegistry, moveProvider);
         }
 
-        public override IMoveProvider GetDefaultMoveProvider(Entity entity)
+        public override MoveProvider GetDefaultMoveProvider(MoveProviderRegistry moveProviderRegistry)
         {
-            return new SiloMoveProvider((SiloEntity)entity, _moveHandlerRegistry);
+            return moveProviderRegistry.Get<SiloMoveProvider>();
         }
     }
 }

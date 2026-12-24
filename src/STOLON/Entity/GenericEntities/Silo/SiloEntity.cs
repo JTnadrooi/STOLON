@@ -6,7 +6,7 @@
         private readonly ITexture2DCollection _textures;
         private readonly MoveHandlerRegistry _moveHandlerRegistry;
 
-        public SiloEntity(EntityDefinition definition, ITexture2DCollection textures, MoveHandlerRegistry moveHandlerRegistry, IMoveProvider? moveProvider) : base(definition, moveProvider)
+        public SiloEntity(EntityDefinition definition, ITexture2DCollection textures, MoveHandlerRegistry moveHandlerRegistry, MoveProvider? moveProvider) : base(definition, moveProvider)
         {
             _textures = textures;
             _moveHandlerRegistry = moveHandlerRegistry;

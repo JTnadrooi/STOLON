@@ -15,6 +15,7 @@ namespace STOLON
         private readonly IInputManager _input;
         private readonly Kernel _kernel;
         private readonly MoveHandlerRegistry _moveHandlerRegistry;
+        private readonly MoveProviderRegistry _moveProviderRegistry;
 
         public AddressCommandProvider(
             WindowDependencies windowDeps,
@@ -26,6 +27,7 @@ namespace STOLON
             Shell shell,
             Kernel kernel,
             MoveHandlerRegistry moveHandlerRegistry,
+            MoveProviderRegistry moveProviderRegistry,
             EntityDefinition[] entityDefinitions,
             Address[] addresses) : base("addr")
         {
@@ -40,6 +42,7 @@ namespace STOLON
             _input = input;
             _kernel = kernel;
             _moveHandlerRegistry = moveHandlerRegistry;
+            _moveProviderRegistry = moveProviderRegistry;
         }
 
         private Address GetAddress(string address)
@@ -47,23 +50,37 @@ namespace STOLON
             return _addresses.First(a => a.Id == address);
         }
 
-        private Entity GetEntity(string id)
+        private Entity GetEntity(string id, int index, Gamemode gamemode)
         {
-            return _entityDefinitions.First(d => d.Id == id).GetDefaultEntity(new UserMoveProvider(_input, _kernel, _moveHandlerRegistry));
+            MoveProvider moveProvider;
+            EntityDefinition entityDefinition = _entityDefinitions.First(d => d.Id == id);
+            if (index == 0 || gamemode == Gamemode.PvP)
+            {
+                moveProvider = new UserMoveProvider(_input, _kernel, _moveHandlerRegistry);
+                Console.WriteLine("A");
+            }
+            else
+            {
+                moveProvider = entityDefinition.GetDefaultMoveProvider(_moveProviderRegistry);
+            }
+
+            return entityDefinition.GetDefaultEntity(moveProvider);
         }
 
         [KernelCommand("Set the target adress.", Id = "addr set", Aliases = ["sadr"])]
-        public void SetAddress([Option(Id = "addr"), AddressId] string addrId, [Option(Aliases = ["p1"]), EntityId] string? player1, [Option(Aliases = ["p2"]), EntityId] string? player2)
+        public void SetAddress([Option(Id = "addr"), AddressId] string addrId, [Option(Aliases = ["p1"]), EntityId] string? player1, [Option(Aliases = ["p2"]), EntityId] string? player2, [Option(Aliases = ["gm"])] Gamemode gamemode = Gamemode.PvCOM)
         {
             InitAddressCommandFlag flag = _commandManager.SetFlag(new InitAddressCommandFlag(GetAddress(addrId)));
 
+            Console.WriteLine(gamemode);
+
             if (player1 is not null)
             {
-                flag.Player1 = GetEntity(player1);
+                flag.Player1 = GetEntity(player1, 0, gamemode);
             }
             if (player2 is not null)
             {
-                flag.Player2 = GetEntity(player2);
+                flag.Player2 = GetEntity(player2, 1, gamemode);
             }
 
             if (player1 is not null || player2 is not null)
@@ -79,7 +96,7 @@ namespace STOLON
         }
 
         [KernelCommand("Add entities to the selection.", Id = "selc add", Aliases = ["selc"], RequiredFlag = typeof(InitAddressCommandFlag))]
-        public void AddToSelection(int playerIndex, [EntityId] string? id)
+        public void AddToSelection(int playerIndex, [EntityId] string? id, Gamemode gamemode = Gamemode.PvCOM)
         {
             playerIndex--;
 
@@ -94,7 +111,7 @@ namespace STOLON
 
             try
             {
-                flag.SetPlayer(playerIndex, GetEntity(id));
+                flag.SetPlayer(playerIndex, GetEntity(id, playerIndex, gamemode));
             }
             catch (ArgumentException e)
             {
@@ -124,7 +141,7 @@ namespace STOLON
         }
 
         [KernelCommand("Initializes an address.", Id = "addr init", Aliases = ["stadr"])]
-        public void InitializeAddress([Option(Id = "addr"), AddressId] string? addrId, [Option(Aliases = ["p1"]), EntityId] string? player1, [Option(Aliases = ["p2"]), EntityId] string? player2)
+        public void InitializeAddress([Option(Id = "addr"), AddressId] string? addrId, [Option(Aliases = ["p1"]), EntityId] string? player1, [Option(Aliases = ["p2"]), EntityId] string? player2, [Option(Aliases = ["gm"])] Gamemode gamemode = Gamemode.PvCOM)
         {
             if (_commandManager.ActiveFlag is not InitAddressCommandFlag flag)
             {
@@ -138,11 +155,11 @@ namespace STOLON
 
             if (player1 is not null)
             {
-                flag.Player1 = GetEntity(player1);
+                flag.Player1 = GetEntity(player1, 0, gamemode);
             }
             if (player2 is not null)
             {
-                flag.Player2 = GetEntity(player2);
+                flag.Player2 = GetEntity(player2, 1, gamemode);
             }
 
             if (flag.Player1 is null || flag.Player2 is null)

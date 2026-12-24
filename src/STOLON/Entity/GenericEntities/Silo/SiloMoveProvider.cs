@@ -4,12 +4,14 @@ namespace STOLON
 {
     public class SiloMoveProvider : NegamaxMoveProvider
     {
-        private readonly SiloEntity _silo;
+        public override string Id => _siloDefinition.Id;
+
+        private readonly SiloEntityDefinition _siloDefinition;
         private readonly MoveHandlerRegistry _moveHandlerRegistry;
 
-        public SiloMoveProvider(SiloEntity silo, MoveHandlerRegistry moveHandlerRegistry) : base(moveHandlerRegistry)
+        public SiloMoveProvider(MoveHandlerRegistry moveHandlerRegistry, SiloEntityDefinition siloDefinition) : base(moveHandlerRegistry)
         {
-            _silo = silo;
+            _siloDefinition = siloDefinition;
             _moveHandlerRegistry = moveHandlerRegistry;
         }
 
