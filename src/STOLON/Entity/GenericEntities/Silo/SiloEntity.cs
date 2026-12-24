@@ -15,10 +15,17 @@
             MEMTurnClearAmount = 35_000; // 35kB
         }
 
-        public override bool HasWon(BoardState state)
+        public override bool HasWon(BoardState state, Point? origin = null)
         {
+            if (origin.HasValue)
+            {
+                return state.SearchFor(SearchTarget.GetDefaultTargets(), origin.Value, state.GetPlayerIndex(this));
+            }
+            else
+            {
+                return state.SearchFor(SearchTarget.GetDefaultTargets(), state.GetPlayerIndex(this));
+            }
             //return state.SearchFor(SearchTarget.GetDefaultTargets(), state.GetPlayerIndex(this));
-            return IsWinOnCurrentTurnAllowed(state) && state.SearchFor(SearchTarget.GetDefaultTargets(), state.GetPlayerIndex(this));
         }
 
         public override int GetAvailableMoves(BoardState state, Span<MoveData> buffer)
@@ -41,10 +48,10 @@
             return count;
         }
 
+        // not really any pattern/searchtarget created during this being false still counts when this is true
+        // should add a "cannotwinusingthistile" attr
         private bool IsWinOnCurrentTurnAllowed(BoardState state)
         {
-            // works but not really any pattern/searchtarget created during this being false still counts when this is true
-            // should add a "cannotwinusingthistile" attr
             return LastAbilityUse != state.CurrentTurnIndex - state.PlayerCount;
         }
 

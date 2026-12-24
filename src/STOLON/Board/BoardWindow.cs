@@ -45,7 +45,25 @@ namespace STOLON
                     HoverText = "> Check win <",
                     OnClick = () =>
                     {
-                        if (!window._shell.TryCommand("chwin", out _, out _))
+                        if (_window.Board.State.CurrentEntity.MoveProvider is UserMoveProvider)
+                        {
+                            _window._board.MouseMode = BoardMouseMode.WinCheckInProgress;
+                            _checkWinButton.Text = "[In progress]";
+                            _checkWinButton.HoverText = "[In progress]";
+                            _endTurnButton.IsLocked = true;
+                            _window._selectAction = origin =>
+                            {
+                                if (!_window._shell.TryCommand("chwin " + Board.GetCoordsFromPoint(origin), out _, out _))
+                                {
+                                    //_shortcuts. _checkWinButton.TriggerWiggle();
+                                }
+                                _window._board.MouseMode = BoardMouseMode.Default;
+                                _checkWinButton.Text = "Check win";
+                                _checkWinButton.HoverText = "> Check win <";
+                                _endTurnButton.IsLocked = false;
+                            };
+                        }
+                        else
                         {
                             _checkWinButton.TriggerWiggle();
                         }
@@ -199,12 +217,14 @@ namespace STOLON
 
         private readonly Board _board;
         private readonly MoveHandlerRegistry _moveHandlerRegistry;
+        //private readonly Textframe _textframe;
 
         public Board Board => _board;
         public ShortcutView Shortcuts => _shortcuts;
 
         public float _targetZoom;
         public Vector2 _targetCameraPos;
+        private Action<Point>? _selectAction;
 
         private MoveData[] _moveBuffer;
 
@@ -214,6 +234,7 @@ namespace STOLON
             Shell shell,
             CommandManager commandManager,
             MoveHandlerRegistry moveHandlerRegistry,
+            //Textframe textframe,
             Address address, Entity player1, Entity player2) : base(deps, InitialSizeX, InitialSizeY)
         {
             _fonts = deps.Fonts;
@@ -221,6 +242,7 @@ namespace STOLON
             _logger = logger;
             _commandManager = commandManager;
             _moveHandlerRegistry = moveHandlerRegistry;
+            //_textframe = textframe;
             _address = address;
 
             BoardState initialState = address.GetInitialState(player1, player2);
@@ -300,9 +322,10 @@ namespace STOLON
             _board.Camera.Position += (_targetCameraPos - _board.Camera.Position) * 0.1f + (worldMousePos - _board.Camera.Position) * smoothness * 2.5f * (followMouse ? 1 : 0);
 
             Entity currentEntity = Board.State.CurrentEntity;
+
             if (currentEntity.MoveProvider is UserMoveProvider userProvider)
             {
-                if (userProvider.TryGetMoveCommand(Board.State, out string? command))
+                if (_selectAction is null && userProvider.TryGetMoveCommand(Board.State, out string? command))
                 {
                     _shell.Command(command);
                 }
@@ -321,6 +344,12 @@ namespace STOLON
             {
                 Vector2 world = _input.Mouse.GetTransformedMousePosition(Transform * _board.Camera.Transform);
                 _board.HoveredTile = _board.GetTileAtWorldPosition(world);
+
+                if (_input.Mouse.IsClicked(MouseButton.Left) && _selectAction is not null && _board.HoveredTile.HasValue)
+                {
+                    _selectAction.Invoke(_board.HoveredTile.Value);
+                    _selectAction = null;
+                }
             }
             else
             {
@@ -350,7 +379,5 @@ namespace STOLON
 
             _shortcuts.Draw(drawingContext);
         }
-
-
     }
 }

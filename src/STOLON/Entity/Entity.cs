@@ -50,7 +50,7 @@ namespace STOLON
             Definition = definition;
         }
 
-        public virtual bool HasWon(BoardState state)
+        public virtual bool HasWon(BoardState state, Point? origin = null)
         {
             throw new NotImplementedException();
         }

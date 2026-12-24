@@ -5,6 +5,12 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace STOLON
 {
+    public enum BoardMouseMode
+    {
+        Default,
+        WinCheckInProgress,
+    }
+
     public sealed class Board : IComponent
     {
         public Camera2D Camera { get; }
@@ -14,6 +20,8 @@ namespace STOLON
 
         public Matrix Transform { get; set; }
         public Vector2 Offset { get; set; } = Vector2.Zero;
+
+        public BoardMouseMode MouseMode { get; set; }
 
         public Point? HoveredTile;
 
@@ -62,6 +70,11 @@ namespace STOLON
                     float target = (HoveredTile is not null && HoveredTile.Value.X == x && HoveredTile.Value.Y == y) ? 1f : 0f;
                     _hoverProgress[x, y] = MathHelper.Lerp(_hoverProgress[x, y], target, HoverLerpSpeed);
                 }
+
+            //if (MouseMode != BoardMouseMode.Default)
+            //{
+            //    Array.Clear(_hoverProgress);
+            //}
 
             // attribute-change flash tracking
             for (int x = 0; x < _state.Dimensions.X; x++)
@@ -133,6 +146,11 @@ namespace STOLON
                 {
                     ref Tile tile = ref _state.Tiles[x, y];
                     Vector2 tileWorldPos = tile.Position.ToVector2() * new Vector2(TileSize);
+                    bool isWinCheckHoverTarget =
+                        tile.GetOccupiedByPlayerIndex() != -1 &&
+                        MouseMode == BoardMouseMode.WinCheckInProgress &&
+                        HoveredTile.HasValue &&
+                        HoveredTile.Value.X == x && HoveredTile.Value.Y == y;
                     Camera.OnPixel(ref tileWorldPos);
 
                     int playerId = tile.GetOccupiedByPlayerIndex();
@@ -153,6 +171,11 @@ namespace STOLON
                         }
 
                         drawingContext.DrawString(_fonts.Medium, Board.GetCoordsFromPoint(new Point(x, y)), tileWorldPos + new Vector2(10, 10), scale: Camera.AntiScale * (1f + _hoverProgress[x, y]));
+                    }
+
+                    if (isWinCheckHoverTarget)
+                    {
+                        drawingContext.Draw(_textures.GetReference("thick_box-96"), tileWorldPos);
                     }
 
                     drawingContext.DrawFlash(_attributeFlash[x, y], tileWorldPos, new Point(TileSize, TileSize), Color.White, scale: Camera.AntiScale);

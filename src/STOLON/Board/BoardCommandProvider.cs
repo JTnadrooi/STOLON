@@ -130,14 +130,16 @@ namespace STOLON
         }
 
         [KernelCommand("Checks if the current entity has won.", Aliases = ["chwin"], RequiredFlag = typeof(BoardCommandFlag))]
-        public void CheckWin()
+        public void CheckWin(string coords)
         {
             BoardCommandFlag flag = (BoardCommandFlag)_commandManager.ActiveFlag!;
             Entity entity = flag.BoardWindow.Board.State.CurrentEntity;
 
+            Point origin = Board.GetPointFromCoords(coords);
+
             ThrowIfNotUserControlled(flag);
 
-            if (entity.HasWon(flag.BoardWindow.Board.State))
+            if (entity.HasWon(flag.BoardWindow.Board.State, origin))
             {
                 _shell.WriteLine($"Win condition met for player {flag.BoardWindow.Board.State.CurrentPlayerIndex + 1} ({flag.BoardWindow.Board.State.CurrentEntity.Definition.Name})");
             }

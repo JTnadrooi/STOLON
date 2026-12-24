@@ -108,24 +108,42 @@ namespace STOLON
         {
             for (int x = 0; x < _dimensions.X; x++)
                 for (int y = 0; y < _dimensions.Y; y++)
-                {
-                    int occupiedPlayerId = _tiles[x, y].GetOccupiedByPlayerIndex();
+                    SearchFor(target, x, y, playerId);
+            return false;
+        }
 
-                    if (occupiedPlayerId == -1) continue;
-                    if (playerId != -1 && playerId != occupiedPlayerId) continue;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool SearchFor(ReadOnlySpan<SearchTarget> searchTargets, Point origin, int playerId = -1) => SearchFor(searchTargets, origin.X, origin.Y, playerId);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool SearchFor(ReadOnlySpan<SearchTarget> searchTargets, int originX, int originY, int playerId = -1)
+                {
+            foreach (SearchTarget target in searchTargets)
+                if (SearchFor(target, originX, originY, playerId)) return true;
+            return false;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool SearchFor(in SearchTarget target, Point origin, int playerId = -1) => SearchFor(target, origin.X, origin.Y, playerId);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool SearchFor(in SearchTarget target, int originX, int originY, int playerId = -1)
+        {
+            int occupiedPlayerId = _tiles[originX, originY].GetOccupiedByPlayerIndex();
+
+            if (occupiedPlayerId == -1) return false;
+            if (playerId != -1 && playerId != occupiedPlayerId) return false;
 
                     int score = 0;
 
                     for (int i = 0; i < target.Nodes.Length; i++)
                     {
-                        if (TryGetTileAt(new Point(target.Nodes[i].X + x, target.Nodes[i].Y + y), out Tile? tile))
+                if (TryGetTileAt(new Point(target.Nodes[i].X + originX, target.Nodes[i].Y + originY), out Tile? tile))
                         {
                             if (tile.Value.GetOccupiedByPlayerIndex() == occupiedPlayerId) score++;
                         }
                     }
 
                     if (score == target.Nodes.Length) return true;
-                }
+
             return false;
         }
 
@@ -208,14 +226,18 @@ namespace STOLON
             performer.OnMove(this, move);
         }
 
-        public bool IsTerminal(out int winner)
+        public bool IsTerminal(out int winner, Point? origin = null)
         {
-            if (Player1.HasWon(this))
+            //if (origin.HasValue)
+            //{
+            //    Console.WriteLine("A");
+            //}
+            if (Player1.HasWon(this, origin))
             {
                 winner = 0;
                 return true;
             }
-            if (Player2.HasWon(this))
+            if (Player2.HasWon(this, origin))
             {
                 winner = 1;
                 return true;
