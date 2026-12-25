@@ -75,7 +75,7 @@
             }
         }
 
-        public abstract void Apply(BoardState state, Entity performer, in MoveData move);
+        public abstract Point? Apply(BoardState state, Entity performer, in MoveData move);
         public abstract void Undo(BoardState state, Entity performer, in MoveData move);
 
         public abstract string GetCommand(in MoveData move);

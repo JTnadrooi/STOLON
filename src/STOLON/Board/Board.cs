@@ -169,6 +169,10 @@ namespace STOLON
                         {
                             drawingContext.Draw(_textures.GetReference("att-Disabled"), tileWorldPos + new Vector2(10, TileSize - 10 - 8), scale: Camera.AntiScale);
                         }
+                        if (tile.HasAttribute(TileAttributes.Unusable))
+                        {
+                            drawingContext.Draw(_textures.GetReference("attr_unusable"), tileWorldPos);
+                        }
 
                         drawingContext.DrawString(_fonts.Medium, Board.GetCoordsFromPoint(new Point(x, y)), tileWorldPos + new Vector2(10, 10), scale: Camera.AntiScale * (1f + _hoverProgress[x, y]));
                     }

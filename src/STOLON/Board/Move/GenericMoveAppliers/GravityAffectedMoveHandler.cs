@@ -8,7 +8,7 @@ namespace STOLON
         {
         }
 
-        public override void Apply(BoardState state, Entity performer, in MoveData move)
+        public override Point? Apply(BoardState state, Entity performer, in MoveData move)
         {
             ThrowIfInvalidMove(move);
 
@@ -22,10 +22,14 @@ namespace STOLON
             performer.LastGravityMoveTurn = state.CurrentTurnIndex;
 
             state.AddAttributes(finalPos, attributes);
+            // todo; if entity cannot place thingies that can't be part of a searchtarget (have unused attr), then add unused attr
+            // like when silo cannot do that after using ability
 
             state.CurrentMoveIndex++;
             performer.MEMBytesUsed += MEMBytesRequired;
             state.UpdateTiles(UpdateTilesFlags.Move);
+
+            return finalPos;
         }
 
         public override void Undo(BoardState state, Entity performer, in MoveData move)

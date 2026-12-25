@@ -107,9 +107,9 @@ namespace STOLON
 
                         BoardState child = stateSnapshot.NodeCopy();
                         Entity performer = child.CurrentEntity;
-                        child.Apply(_moveHandlerRegistry, move, performer);
+                        Point? possibleWinOrigin = child.Apply(_moveHandlerRegistry, move, performer);
 
-                        int score = Negamax(child, _depth - 1, int.MinValue / 2, int.MaxValue / 2);
+                        int score = Negamax(child, possibleWinOrigin, _depth - 1, int.MinValue / 2, int.MaxValue / 2);
                         if (child.CurrentPlayerIndex != stateSnapshot.CurrentPlayerIndex)
                             score = -score;
 
@@ -153,9 +153,9 @@ namespace STOLON
             }
         }
 
-        protected int Negamax(BoardState state, int depth, int alpha, int beta)
+        protected int Negamax(BoardState state, Point? possibleWinOrigin, int depth, int alpha, int beta)
         {
-            if (state.IsTerminal(out int winner))
+            if (state.IsTerminal(out int winner, possibleWinOrigin))
             {
                 // "prefer" logic commented out bc that will be for the outer evaluator to decide. (+ uncommenting also makes it a bit slower, ~15%)
                 if (winner == state.CurrentPlayerIndex)
@@ -194,10 +194,10 @@ namespace STOLON
             {
                 BoardState child = state.NodeCopy();
                 Entity performer = child.CurrentEntity;
-                child.Apply(_moveHandlerRegistry, buffer[i], performer);
+                Point? possibleChildWinOrigin = child.Apply(_moveHandlerRegistry, buffer[i], performer);
 
                 bool flipped = child.CurrentPlayerIndex != state.CurrentPlayerIndex; // not every moves flips the current player. one turn can contain multiple moves
-                int value = flipped ? -Negamax(child, depth - 1, -beta, -alpha) : Negamax(child, depth - 1, alpha, beta);
+                int value = flipped ? -Negamax(child, possibleChildWinOrigin, depth - 1, -beta, -alpha) : Negamax(child, possibleChildWinOrigin, depth - 1, alpha, beta);
 
                 if (value > best) best = value;
                 if (best > alpha) alpha = best;

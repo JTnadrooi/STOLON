@@ -104,46 +104,79 @@ namespace STOLON
             return false;
         }
 
-        //[MethodImpl(MethodImplOptions.AggressiveInlining)] // maybe remove if method becomes too big. (method became too big)
+        [MethodImpl(MethodImplOptions.AggressiveInlining)] // search functions kinda too big for this but as they get called in hot loops, the attr
         public bool SearchFor(in SearchTarget target, int playerId = -1)
         {
             for (int x = 0; x < _dimensions.X; x++)
                 for (int y = 0; y < _dimensions.Y; y++)
-                    if (SearchFor(target, x, y, playerId)) return true;
+                {
+                    int occupiedPlayerId = _tiles[x, y].GetOccupiedByPlayerIndex();
+
+                    if (occupiedPlayerId == -1) return false;
+                    if (playerId != -1 && playerId != occupiedPlayerId) return false;
+
+                    int score = 0;
+
+                    for (int i = 0; i < target.Nodes.Length; i++)
+                    {
+                        if (TryGetTileAt(new Point(target.Nodes[i].X + x, target.Nodes[i].Y + y), out Tile? tile))
+                        {
+                            if (tile.Value.GetOccupiedByPlayerIndex() == occupiedPlayerId) score++;
+                        }
+                    }
+
+                    if (score == target.Nodes.Length) return true;
+                }
             return false;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool SearchFor(ReadOnlySpan<SearchTarget> searchTargets, Point origin, int playerId = -1) => SearchFor(searchTargets, origin.X, origin.Y, playerId);
+        public bool SearchForAt(ReadOnlySpan<SearchTarget> searchTargets, Point origin, int playerId = -1) => SearchForAt(searchTargets, origin.X, origin.Y, playerId);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool SearchFor(ReadOnlySpan<SearchTarget> searchTargets, int originX, int originY, int playerId = -1)
+        public bool SearchForAt(ReadOnlySpan<SearchTarget> searchTargets, int originX, int originY, int playerId = -1)
         {
             foreach (SearchTarget target in searchTargets)
-                if (SearchFor(target, originX, originY, playerId)) return true;
+                if (SearchForAt(target, originX, originY, playerId)) return true;
             return false;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool SearchFor(in SearchTarget target, Point origin, int playerId = -1) => SearchFor(target, origin.X, origin.Y, playerId);
+        public bool SearchForAt(in SearchTarget target, Point origin, int playerId = -1) => SearchForAt(target, origin.X, origin.Y, playerId);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool SearchFor(in SearchTarget target, int originX, int originY, int playerId = -1)
+        public bool SearchForAt(in SearchTarget target, int originX, int originY, int playerId = -1)
         {
             int occupiedPlayerId = _tiles[originX, originY].GetOccupiedByPlayerIndex();
 
             if (occupiedPlayerId == -1) return false;
             if (playerId != -1 && playerId != occupiedPlayerId) return false;
 
-            int score = 0;
-
-            for (int i = 0; i < target.Nodes.Length; i++)
+            for (int k = 0; k < target.Nodes.Length; k++)
             {
-                if (TryGetTileAt(new Point(target.Nodes[i].X + originX, target.Nodes[i].Y + originY), out Tile? tile))
-                {
-                    if (tile.Value.GetOccupiedByPlayerIndex() == occupiedPlayerId) score++;
-                }
-            }
+                int offsetOriginX = originX - target.Nodes[k].X;
+                int offsetOriginY = originY - target.Nodes[k].Y;
 
-            if (score == target.Nodes.Length) return true;
+                bool ok = true;
+                for (int i = 0; i < target.Nodes.Length; i++)
+                {
+                    if (i == k) continue;
+
+                    int x = target.Nodes[i].X + offsetOriginX;
+                    int y = target.Nodes[i].Y + offsetOriginY;
+
+                    if (x < 0 || x >= _dimensions.X || y < 0 || y >= _dimensions.Y)
+                    {
+                        ok = false;
+                        break;
+                    }
+                    if (_tiles[x, y].GetOccupiedByPlayerIndex() != occupiedPlayerId)
+                    {
+                        ok = false;
+                        break;
+                    }
+                }
+
+                if (ok) return true;
+            }
 
             return false;
         }
@@ -204,7 +237,7 @@ namespace STOLON
             return maxMoveCount;
         }
 
-        public void Apply(MoveHandlerRegistry moveHandlerRegistry, in MoveData move, Entity performer)
+        public Point? Apply(MoveHandlerRegistry moveHandlerRegistry, in MoveData move, Entity performer)
         {
             if (move == MoveData.EndTurn)
             {
@@ -217,8 +250,9 @@ namespace STOLON
             else
 
             {
-                moveHandlerRegistry.GetByCode(move.HandlerTypeCode).Apply(this, performer, move);
+                return moveHandlerRegistry.GetByCode(move.HandlerTypeCode).Apply(this, performer, move);
             }
+            return null;
         }
 
         public void ApplyAndOnMove(MoveHandlerRegistry moveHandlerRegistry, in MoveData move, Entity performer)

@@ -10,7 +10,7 @@ namespace STOLON
     // might just have some custom logic there instead of this though
     public class UnmanagedMoveHandler : MoveHandler
     {
-        public override void Apply(BoardState state, Entity performer, in MoveData move)
+        public override Point? Apply(BoardState state, Entity performer, in MoveData move)
         {
             throw new InvalidOperationException("Move unmanaged by any movehandler, behavior logic is embedded in boardstate.");
         }

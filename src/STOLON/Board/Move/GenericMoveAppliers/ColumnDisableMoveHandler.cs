@@ -9,7 +9,7 @@
 
         }
 
-        public override void Apply(BoardState state, Entity performer, in MoveData move)
+        public override Point? Apply(BoardState state, Entity performer, in MoveData move)
         {
             ThrowIfInvalidMove(move);
 
@@ -26,6 +26,8 @@
             state.CurrentMoveIndex++;
             performer.MEMBytesUsed += MEMBytesRequired;
             state.UpdateTiles(UpdateTilesFlags.Move);
+
+            return null;
         }
 
         public override void Undo(BoardState state, Entity performer, in MoveData move)
