@@ -364,6 +364,13 @@ namespace STOLON
             _board.Camera.ScreenOffset = new Vector2(newOffsetX, 0);
 
             _board.Update(elapsedMilliseconds);
+
+            // temp
+
+            if (_input.Keyboard.IsClicked(Keys.OemCloseBrackets))
+            {
+                // Console.WriteLine(_board.State.HasImmediateWin(_board.State.CurrentEntity, _moveHandlerRegistry));
+            }
         }
 
         public PlayerWindow GetPlayerWindow(Entity player)

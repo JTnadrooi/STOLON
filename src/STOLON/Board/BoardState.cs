@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Runtime.CompilerServices;
@@ -108,7 +109,7 @@ namespace STOLON
         {
             for (int x = 0; x < _dimensions.X; x++)
                 for (int y = 0; y < _dimensions.Y; y++)
-                    SearchFor(target, x, y, playerId);
+                    if (SearchFor(target, x, y, playerId)) return true;
             return false;
         }
 
@@ -116,7 +117,7 @@ namespace STOLON
         public bool SearchFor(ReadOnlySpan<SearchTarget> searchTargets, Point origin, int playerId = -1) => SearchFor(searchTargets, origin.X, origin.Y, playerId);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool SearchFor(ReadOnlySpan<SearchTarget> searchTargets, int originX, int originY, int playerId = -1)
-                {
+        {
             foreach (SearchTarget target in searchTargets)
                 if (SearchFor(target, originX, originY, playerId)) return true;
             return false;
@@ -132,17 +133,17 @@ namespace STOLON
             if (occupiedPlayerId == -1) return false;
             if (playerId != -1 && playerId != occupiedPlayerId) return false;
 
-                    int score = 0;
+            int score = 0;
 
-                    for (int i = 0; i < target.Nodes.Length; i++)
-                    {
+            for (int i = 0; i < target.Nodes.Length; i++)
+            {
                 if (TryGetTileAt(new Point(target.Nodes[i].X + originX, target.Nodes[i].Y + originY), out Tile? tile))
-                        {
-                            if (tile.Value.GetOccupiedByPlayerIndex() == occupiedPlayerId) score++;
-                        }
-                    }
+                {
+                    if (tile.Value.GetOccupiedByPlayerIndex() == occupiedPlayerId) score++;
+                }
+            }
 
-                    if (score == target.Nodes.Length) return true;
+            if (score == target.Nodes.Length) return true;
 
             return false;
         }
@@ -282,10 +283,9 @@ namespace STOLON
 
             BoardState hypothetical = NodeCopy();
 
-            if (hypothetical.CurrentPlayerIndex != playerIndex)
-                hypothetical.EndTurn();
+            hypothetical.CurrentPlayerIndex = playerIndex;
 
-            Span<MoveData> buffer = stackalloc MoveData[hypothetical.GetMaxMoves() + 1];
+            Span<MoveData> buffer = stackalloc MoveData[hypothetical.GetMaxMoves()];
             int moveCount = player.GetAvailableMoves(hypothetical, buffer);
 
             for (int i = 0; i < moveCount; i++)
