@@ -27,7 +27,6 @@ namespace STOLON
 
             state.CurrentMoveIndex++;
             performer.MEMBytesUsed += MEMBytesRequired;
-            state.UpdateTiles(UpdateTilesFlags.Move);
 
             return finalPos;
         }

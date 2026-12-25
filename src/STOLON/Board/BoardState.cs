@@ -6,14 +6,6 @@ using System.Runtime.CompilerServices;
 
 namespace STOLON
 {
-    [Flags]
-    public enum UpdateTilesFlags
-    {
-        None = 0,
-        Move = 1 << 0,
-        Turn = 1 << 1,
-    }
-
     public enum Gamemode
     {
         [AsitLib.CommandLine.Signature("pvcom")]
@@ -62,7 +54,20 @@ namespace STOLON
             CurrentEntity.FreeMEM(CurrentEntity.MEMTurnClearAmount);
             CurrentPlayerIndex = CurrentPlayerIndex == 0 ? 1 : 0;  // 2 player support only for now...
             CurrentTurnIndex++;
-            UpdateTiles(UpdateTilesFlags.Turn);
+
+            for (int x = 0; x < Tiles.GetLength(0); x++)
+                for (int y = 0; y < Tiles.GetLength(1); y++)
+                {
+                    if (Tiles[x, y].HasAttribute(TileAttributes.Disabled0))
+                    {
+                        RemoveAttributes(new Point(x, y), TileAttributes.Disabled);
+                    }
+                    if (Tiles[x, y].HasAttribute(TileAttributes.Disabled1))
+                    {
+                        RemoveAttributes(new Point(x, y), TileAttributes.Disabled);
+                        AddAttributes(new Point(x, y), TileAttributes.Disabled0);
+                    }
+                }
         }
 
         //public void GoPreviousPlayer()
@@ -203,31 +208,6 @@ namespace STOLON
         {
             Tiles[tilePos.X, tilePos.Y] = new Tile(tilePos, newAttributes);
             return true;
-        }
-
-        public void UpdateTiles(UpdateTilesFlags flags)
-        {
-            if (flags == UpdateTilesFlags.None) return;
-
-            bool isMoveUpdate = (flags & UpdateTilesFlags.Move) != 0;
-            bool isTurnUpdate = (flags & UpdateTilesFlags.Turn) != 0;
-
-            for (int x = 0; x < Tiles.GetLength(0); x++)
-                for (int y = 0; y < Tiles.GetLength(1); y++)
-                {
-                    if (isTurnUpdate)
-                    {
-                        if (Tiles[x, y].HasAttribute(TileAttributes.Disabled0))
-                        {
-                            RemoveAttributes(new Point(x, y), TileAttributes.Disabled);
-                        }
-                        if (Tiles[x, y].HasAttribute(TileAttributes.Disabled1))
-                        {
-                            RemoveAttributes(new Point(x, y), TileAttributes.Disabled);
-                            AddAttributes(new Point(x, y), TileAttributes.Disabled0);
-                        }
-                    }
-                }
         }
 
         public int GetMaxMoves()
