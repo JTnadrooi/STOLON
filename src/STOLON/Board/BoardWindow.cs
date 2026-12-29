@@ -6,7 +6,6 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using static STOLON.BoardWindow;
-using static System.Net.Mime.MediaTypeNames;
 
 namespace STOLON
 {
@@ -217,6 +216,8 @@ namespace STOLON
 
         private readonly Board _board;
         private readonly MoveHandlerRegistry _moveHandlerRegistry;
+        private readonly DialogueManager _dialogueManager;
+
         //private readonly Textframe _textframe;
 
         public Board Board => _board;
@@ -234,6 +235,7 @@ namespace STOLON
             Shell shell,
             CommandManager commandManager,
             MoveHandlerRegistry moveHandlerRegistry,
+            DialogueManager dialogueManager,
             //Textframe textframe,
             Address address, Entity player1, Entity player2) : base(deps, InitialSizeX, InitialSizeY)
         {
@@ -242,6 +244,7 @@ namespace STOLON
             _logger = logger;
             _commandManager = commandManager;
             _moveHandlerRegistry = moveHandlerRegistry;
+            _dialogueManager = dialogueManager;
             //_textframe = textframe;
             _address = address;
 
@@ -333,10 +336,16 @@ namespace STOLON
             else
             {
                 int moveCount = currentEntity.GetAvailableMoves(Board.State, _moveBuffer);
-                if (currentEntity.MoveProvider.TryGetMove(Board.State, _moveBuffer.AsSpan(0, moveCount), out MoveData? move))
+                if (currentEntity.MoveProvider.TryGetMove(Board.State, _moveBuffer.AsSpan(0, moveCount), out MoveProviderGetMoveResult? result))
                 {
-                    Board.State.ApplyAndOnMove(_moveHandlerRegistry, move.Value, currentEntity);
+                    Board.State.Apply(_moveHandlerRegistry, result.PickedMove, currentEntity);
+                    DialoguePool? dialoguePool = result.EvaluatedMoveDatas is null ? null : currentEntity.Definition.GetDialoguePoolOnEvaluate(result.EvaluatedMoveDatas, currentEntity);
                     Array.Clear(_moveBuffer);
+
+                    if (dialoguePool is not null)
+                    {
+                        _dialogueManager.Speak(dialoguePool);
+                    }
                 }
             }
 

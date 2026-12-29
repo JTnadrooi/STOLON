@@ -63,14 +63,6 @@
             ];
         }
 
-        public override void OnMove(BoardState state, MoveData move)
-        {
-            if (move.HandlerTypeCode == _moveHandlerRegistry.Get<ColumnDisableMoveHandler>().TypeCode)
-            {
-                Console.WriteLine("Not there.");
-            }
-        }
-
         public override Entity NodeCopy()
         {
             SiloEntity copy = new SiloEntity(Definition, _textures, _moveHandlerRegistry, MoveProvider);

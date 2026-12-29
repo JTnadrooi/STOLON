@@ -5,17 +5,15 @@
         private readonly ITexture2DCollection _textures;
         private readonly IRichLogger _logger;
         private readonly Shell _shell;
-        private readonly ITextframe _textframe;
         private readonly IInputManager _input;
 
         private const int DivLength = 96;
 
-        public ShellScene(IRichLogger logger, ITexture2DCollection textures, Shell shell, ITextframe textframe, IInputManager input) : base("shell")
+        public ShellScene(IRichLogger logger, ITexture2DCollection textures, Shell shell, IInputManager input) : base("shell")
         {
             _logger = logger;
             _textures = textures;
             _shell = shell;
-            _textframe = textframe;
             _input = input;
 
             //_textframe.Hide = true;
@@ -31,7 +29,8 @@
             //RandRand(1000, 1000, Random.Shared);
             //throw new Exception();
 
-            _shell.Command("sadr a16 silo silo --gm pvp");
+            //_shell.Command("sadr a16 silo silo --gm pvp");
+            _shell.Command("sadr a16 silo silo");
             _shell.Command("stadr");
 
             //_shell.WriteWindow(new BoardWindow(STOLON.Services.Resolve<WindowDependencies>(),

@@ -235,12 +235,6 @@ namespace STOLON
             return null;
         }
 
-        public void ApplyAndOnMove(MoveHandlerRegistry moveHandlerRegistry, in MoveData move, Entity performer)
-        {
-            Apply(moveHandlerRegistry, move, performer);
-            performer.OnMove(this, move);
-        }
-
         public bool IsTerminal(out int winner, Point? origin = null)
         {
             //if (origin.HasValue)

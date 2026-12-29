@@ -3,19 +3,30 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace STOLON
 {
+    public enum MoveSituation
+    {
+        Neutral,
+        MultipleWins,
+        SingleWin,
+        AllLosing,
+        MostlyLosing,
+    }
+
     public class EvaluatedMoveData
     {
         public MoveData Move { get; }
         public int Score { get; }
         public BoardState ParentState { get; }
         public BoardState ChildState { get; }
+        public Point? PossibleWinOrigin { get; }
         public Entity Performer => ParentState.CurrentEntity;
 
-        public EvaluatedMoveData(MoveData moveData, BoardState parentState, BoardState childState, int score)
+        public EvaluatedMoveData(MoveData moveData, BoardState parentState, BoardState childState, Point? possibleWinOrigin, int score)
         {
             Move = moveData;
             ParentState = parentState;
             ChildState = childState;
+            PossibleWinOrigin = possibleWinOrigin;
             Score = score;
         }
 
@@ -29,22 +40,34 @@ namespace STOLON
             return $"{{Move: {Move.ToString(moveHandlerRegistry)}, Score: {Score}}}";
         }
 
-        public static MoveData PickHighestMoveWithScore(ReadOnlySpan<EvaluatedMoveData> moves) => PickHighestMoveWithScore(moves.ToArray().Select(m => (m.Move, m.Score)).ToArray());
-        public static MoveData PickHighestMoveWithScore(ReadOnlySpan<(MoveData Move, int Score)> moves)
+        public static EvaluatedMoveData PickHighestMoveWithScore(IEnumerable<EvaluatedMoveData> moves) => moves.MaxBy(m => m.Score)!;
+        public static (MoveData Move, int Score) PickHighestMoveWithScore(IEnumerable<(MoveData Move, int Score)> moves) => moves.MaxBy(m => m.Score);
+
+        public static MoveSituation GetSituation(ReadOnlySpan<EvaluatedMoveData> moves)
         {
-            (MoveData move, int score)? bestMove = null;
-            for (int i = 0; i < moves.Length; i++)
+            const int WinScoreThreshold = 1_000_000;
+
+            if (moves.IsEmpty)
+                return MoveSituation.Neutral;
+
+            int total = moves.Length;
+            int winCount = 0;
+            int lossCount = 0;
+
+            for (int i = 0; i < total; i++)
             {
-                (MoveData move, int score) move = moves[i];
-                if (bestMove is null || move.score > bestMove.Value.score)
-                {
-                    bestMove = move;
-                }
+                int score = moves[i].Score;
+                if (score >= WinScoreThreshold)
+                    winCount++;
+                else if (score <= -WinScoreThreshold)
+                    lossCount++;
             }
 
-            if (bestMove is null) throw new Exception();
-
-            return bestMove.Value.move;
+            if (winCount > 1) return MoveSituation.MultipleWins;
+            if (winCount == 1) return MoveSituation.SingleWin;
+            if (lossCount == total) return MoveSituation.AllLosing;
+            if (lossCount * 100 > total * 66) return MoveSituation.MostlyLosing;
+            return MoveSituation.Neutral;
         }
     }
 
@@ -66,12 +89,12 @@ namespace STOLON
             _depth = depth;
         }
 
-        public override bool TryGetMove(BoardState state, ReadOnlySpan<MoveData> availableMoves, [NotNullWhen(true)] out MoveData? pickedMove)
+        public override bool TryGetMove(BoardState state, ReadOnlySpan<MoveData> availableMoves, [NotNullWhen(true)] out MoveProviderGetMoveResult? result)
         {
             if (availableMoves.IsEmpty) throw new Exception();
             if (availableMoves.Length == 1)
             {
-                pickedMove = availableMoves[0];
+                result = new MoveProviderGetMoveResult(availableMoves[0]);
                 return true;
             }
 
@@ -113,7 +136,7 @@ namespace STOLON
                         if (child.CurrentPlayerIndex != stateSnapshot.CurrentPlayerIndex)
                             score = -score;
 
-                        moveScores[i] = new EvaluatedMoveData(move, stateSnapshot, child, score);
+                        moveScores[i] = new EvaluatedMoveData(move, stateSnapshot, child, possibleWinOrigin, score);
 
                         //Console.WriteLine(moveScores[i].ToString(_moveHandlerRegistry));
                     });
@@ -131,6 +154,7 @@ namespace STOLON
                         evaluatedMove.Move,
                         evaluatedMove.ParentState,
                         evaluatedMove.ChildState,
+                        evaluatedMove.PossibleWinOrigin,
                         DeepEvaluate(evaluatedMove)
                     )
                 ).ToArray();
@@ -140,7 +164,7 @@ namespace STOLON
                     //Console.WriteLine(ms.Move.ToString(_moveHandlerRegistry) + " " + ms.Score);
                 }
 
-                pickedMove = Pick(evaluatedMoveScores);
+                result = new MoveProviderGetMoveResult(EvaluatedMoveData.PickHighestMoveWithScore(evaluatedMoveScores).Move, evaluatedMoveScores);
 
                 _pendingComputeTaskStopwatch = null;
                 _pendingComputeTask = null;
@@ -148,7 +172,7 @@ namespace STOLON
             }
             else // still searching
             {
-                pickedMove = null;
+                result = null;
                 return false;
             }
         }
@@ -210,11 +234,6 @@ namespace STOLON
         protected virtual int DeepEvaluate(EvaluatedMoveData evaluatedMoveData)
         {
             return evaluatedMoveData.Score;
-        }
-
-        protected virtual MoveData Pick(EvaluatedMoveData[] evaluatedMoves)
-        {
-            return EvaluatedMoveData.PickHighestMoveWithScore(evaluatedMoves);
         }
     }
 }

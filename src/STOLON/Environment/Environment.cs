@@ -4,7 +4,7 @@
     /// The enviroment of the <see cref="STOLON"/> game.
     /// </summary>
     [Dependency(ServiceLifetime.Singleton)]
-    public class Environment : IComponent, IDialogueProvider
+    public class Environment : IComponent
     {
         private readonly IRichLogger _logger;
         private readonly IAudioEngine _audioEngine;
@@ -12,7 +12,7 @@
         private readonly IOverlayManager _overlayManager;
         private readonly IEnumerable<EntityDefinition> _entities;
         private readonly Kernel _kernel;
-        private readonly Textframe _textframe;
+        private readonly DialogueManager _dialogueManager;
 
         public string SymbolNotation => "Ev";
         public string Name => "Environment";
@@ -22,7 +22,7 @@
             ISceneManager sceneManager,
             IOverlayManager overlayManager,
             Kernel kernel,
-            Textframe textframe,
+            DialogueManager dialogueManager,
             IEnumerable<EntityDefinition> entities)
         {
             _logger = logger;
@@ -31,7 +31,7 @@
             _overlayManager = overlayManager;
             _entities = entities;
             _kernel = kernel;
-            _textframe = textframe;
+            _dialogueManager = dialogueManager;
             _sceneManager = sceneManager;
         }
 
@@ -49,7 +49,7 @@
 
         public void Update(int elapsedMilliseconds)
         {
-            _textframe.Update(elapsedMilliseconds);
+            _dialogueManager.Update(elapsedMilliseconds);
             _sceneManager.Update(elapsedMilliseconds);
             _kernel.Update(elapsedMilliseconds);
             _audioEngine.Update(elapsedMilliseconds);
@@ -60,7 +60,7 @@
         {
             _sceneManager.Draw(drawingContext);
             _kernel.Draw(drawingContext);
-            _textframe.Draw(drawingContext);
+            _dialogueManager.Draw(drawingContext);
 
             _overlayManager.Draw(drawingContext);
         }

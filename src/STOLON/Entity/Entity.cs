@@ -66,9 +66,6 @@ namespace STOLON
         {
             return Array.Empty<Stat>();
         }
-
-        public virtual void OnMove(BoardState state, MoveData move) { }
-
         // utils
 
         public void FreeMEM(int amountBytes)

@@ -8,12 +8,14 @@ namespace STOLON
         private readonly CommandManager _commandManager;
         private readonly Shell _shell;
         private readonly EntityDefinition[] _entityDefinitions;
+        private readonly DialogueManager _dialogueManager;
 
-        public GenericCommandProvider(CommandManager commandManager, Shell shell, EntityDefinition[] entityDefinitions) : base("generic") // way too long id but it shoulden't be typed by the user.
+        public GenericCommandProvider(CommandManager commandManager, Shell shell, EntityDefinition[] entityDefinitions, DialogueManager dialogueManager) : base("generic") // way too long id but it shoulden't be typed by the user.
         {
             _commandManager = commandManager;
             _shell = shell;
             _entityDefinitions = entityDefinitions;
+            _dialogueManager = dialogueManager;
         }
 
         [KernelCommand("Prints the reality version.", Aliases = ["v"], Id = "version", IsGenericFlag = true)] // not the game version, lore version.
@@ -39,7 +41,14 @@ namespace STOLON
             }
             else
             {
-                _shell.WriteEntityDefinition(_entityDefinitions.First(e => e.Id == id));
+                EntityDefinition entityDefinition = _entityDefinitions.First(e => e.Id == id);
+                _shell.WriteEntityDefinition(entityDefinition);
+
+                DialoguePool? dialogue = entityDefinition.GetDialoguePoolOnSelect();
+                if (dialogue is not null)
+                {
+                    _dialogueManager.Speak(dialogue);
+                }
             }
         }
     }

@@ -19,7 +19,7 @@ namespace STOLON
             _moveHandlerRegistry = moveHandlerRegistry;
         }
 
-        public override bool TryGetMove(BoardState state, ReadOnlySpan<MoveData> availableMoves, [NotNullWhen(true)] out MoveData? pickedMove)
+        public override bool TryGetMove(BoardState state, ReadOnlySpan<MoveData> availableMoves, [NotNullWhen(true)] out MoveProviderGetMoveResult? result)
             => throw new NotSupportedException("UserMoveProvider emit move commands via TryGetMoveCommand as they do not apply moves directly.");
 
         public bool TryGetMoveCommand(BoardState state, [NotNullWhen(true)] out string? command)

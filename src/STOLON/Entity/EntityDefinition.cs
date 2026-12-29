@@ -1,7 +1,7 @@
 ﻿namespace STOLON
 {
     [Dependency(ServiceLifetime.Singleton)]
-    public abstract class EntityDefinition : IDialogueProvider, IMipmapped, IEquatable<EntityDefinition>
+    public abstract class EntityDefinition : IMipmapped, IEquatable<EntityDefinition>
     {
         /// <summary>
         /// Gets the full/display name of this <see cref="Entity"/>.
@@ -57,5 +57,11 @@
         {
             return GetDefaultEntity(GetDefaultMoveProvider(moveProviderRegistry));
         }
+
+        public virtual DialoguePool? GetDialoguePoolOnEvaluate(IEnumerable<EvaluatedMoveData> evaluatedMoves, Entity entity) => null;
+
+        public virtual DialoguePool? GetDialoguePoolOnTerminalState(BoardState state, Entity entity) => null;
+
+        public virtual DialoguePool? GetDialoguePoolOnSelect() => null;
     }
 }

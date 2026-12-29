@@ -14,6 +14,7 @@ namespace STOLON
         private readonly ILogger _logger;
         private readonly IInputManager _input;
         private readonly Kernel _kernel;
+        private readonly DialogueManager _dialogueManager;
         private readonly MoveHandlerRegistry _moveHandlerRegistry;
         private readonly MoveProviderRegistry _moveProviderRegistry;
 
@@ -28,6 +29,7 @@ namespace STOLON
             Kernel kernel,
             MoveHandlerRegistry moveHandlerRegistry,
             MoveProviderRegistry moveProviderRegistry,
+            DialogueManager dialogueManager,
             EntityDefinition[] entityDefinitions,
             Address[] addresses) : base("addr")
         {
@@ -41,6 +43,7 @@ namespace STOLON
             _logger = logger;
             _input = input;
             _kernel = kernel;
+            _dialogueManager = dialogueManager;
             _moveHandlerRegistry = moveHandlerRegistry;
             _moveProviderRegistry = moveProviderRegistry;
         }
@@ -167,7 +170,7 @@ namespace STOLON
                 throw new CommandException("Cannot initialize address without both players set.");
             }
 
-            _shell.WriteWindow(new BoardWindow(_windowDeps, _logger, _shell, _commandManager, _moveHandlerRegistry, flag.Address, flag.Player1, flag.Player2));
+            _shell.WriteWindow(new BoardWindow(_windowDeps, _logger, _shell, _commandManager, _moveHandlerRegistry, _dialogueManager, flag.Address, flag.Player1, flag.Player2));
 
             _shell.WriteLine($"Initialized address '{flag.Address}' with {flag.Player1.Definition.Id ?? "NO_SELECT"} (player1) and {flag.Player2.Definition.Id ?? "NO_SELECT"} (player2).");
         }

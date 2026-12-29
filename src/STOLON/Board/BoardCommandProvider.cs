@@ -57,7 +57,7 @@ namespace STOLON
             }
             else
             {
-                state.ApplyAndOnMove(_moveHandlerRegistry, move, performer);
+                state.Apply(_moveHandlerRegistry, move, performer);
 
                 _shell.WriteLine($"Placed token at '{coords}'.");
                 _shell.WriteLine($"{(performer.MEMBytesUsed / 1000f).ToString("0.0#")}/{(performer.MEMBytesCapacity / 1000f).ToString("0.0#")}kB used. (+{(GravityAffectedMoveHandler.MEMBytesRequired / 1000f).ToString("0.0#")}kB)");
@@ -98,7 +98,7 @@ namespace STOLON
                     }
                     else
                     {
-                        state.ApplyAndOnMove(_moveHandlerRegistry, move, performer);
+                        state.Apply(_moveHandlerRegistry, move, performer);
                         _shell.WriteLine($"Disabled column '{column}' for 1 move.");
                         _shell.WriteLine($"{(performer.MEMBytesUsed / 1000f).ToString("0.0#")}/{(performer.MEMBytesCapacity / 1000f).ToString("0.0#")}kB used. (+{(ColumnDisableMoveHandler.MEMBytesRequired / 1000f).ToString("0.0#")}kB)");
                     }
