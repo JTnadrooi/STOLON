@@ -8,22 +8,20 @@ namespace STOLON
         {
             public DialogueEntry Source { get; }
             public int[] MSPerCharacterMap { get; }
-            public int PostMilliseconds { get; }
-            public DialogueDrawArgs(DialogueEntry source, int[] timeMap, int postMilliseconds)
+            public DialogueDrawArgs(DialogueEntry source, int[] timeMap)
             {
                 Source = source;
                 MSPerCharacterMap = timeMap;
-                PostMilliseconds = postMilliseconds;
             }
 
             public static DialogueDrawArgs FromInfo(DialogueEntry info)
             {
                 return new DialogueDrawArgs(info, new int[info.Text.Length].Select((item, i) => info.Text[i] switch
                 {
-                    '.' => Textframe.MilisecondsPerCharacter * 3,
-                    '?' => Textframe.MilisecondsPerCharacter * 3,
-                    _ => Textframe.MilisecondsPerCharacter,
-                }).ToArray(), info.PostMilliseconds);
+                    '.' => Textframe.MsPerCharacter * 3,
+                    '?' => Textframe.MsPerCharacter * 3,
+                    _ => Textframe.MsPerCharacter,
+                }).ToArray());
             }
         }
 
@@ -44,12 +42,19 @@ namespace STOLON
         private Rectangle _hitbox;
         public Rectangle Hitbox => _hitbox;
 
+        private bool _isShowingDialogue; // other name: shouldFrameMoveUp
+        /// <summary>
+        /// Gets if dialogue is currently shown.
+        /// </summary>
+        public bool IsShowingDialogue => _isShowingDialogue;
+
         private int _msSinceLastChar;
         private int _charsRead;
         private int _postTimeRead;
 
         private float _dialogueShowCoefficient;
         private bool _isAwaitingMouseDialogueHover;
+        private bool _dialogueDismissed;
 
         private Queue<DialogueEntry> _dialogueQueue = new Queue<DialogueEntry>();
         private DialogueEntry? _currentDialogue;
@@ -58,17 +63,19 @@ namespace STOLON
         private Font2D _font;
         private Point _dialogueTextPos;
         private string _toDrawDialogueText = string.Empty;
-
         private Point _providerTextPos;
         private float _providerTextScaleCoefficient;
         private Tweener<float>? _providerTextSizeTweener;
 
-        public const int MilisecondsPerCharacter = 75;
-        public const int PostReadMilliseconds = MilisecondsPerCharacter * 10; // how long the dialogue stagnates after its finished.
+        public const int MsPerCharacter = 75;
 
         public const int BoxWidth = 384;
         public const int BoxHeight = 96;
         public const int BoxOffsetY = 10;
+
+        //public const int PostReadTimeMs = 1500;
+        public const int PostEntryMs = MsPerCharacter * 10; // how long the dialogue stagnates after a single entry finished
+        public const int PostDialogueMs = 1500; // how long the textframe will stay up before going down after ALL dialogue has finished
 
         public Textframe(IRichLogger logger, IFont2DCollection fonts, IInputManager input)
         {
@@ -111,6 +118,8 @@ namespace STOLON
 
         public void Next()
         {
+            _isShowingDialogue = true; // so the property is immidiatelly true
+
             if (_dialogueQueue.Count == 0) throw new Exception();
 
             _logger.Log(">attempting dequeuing of dialogue with text: " + _dialogueQueue.Peek().Text);
@@ -125,6 +134,7 @@ namespace STOLON
             _charsRead = 0;
             _postTimeRead = 0;
 
+            _dialogueDismissed = false;
             _isAwaitingMouseDialogueHover = true;
             if (providerDiffers || _providerTextSizeTweener == null) // initialize or refresh.
             {
@@ -137,7 +147,7 @@ namespace STOLON
 
         public void Update(int elapsedMilliseconds)
         {
-            bool shouldTextframeGoUp = false;
+            _isShowingDialogue = false; // can get overriden this update call
 
             _msSinceLastChar += elapsedMilliseconds;
 
@@ -145,16 +155,29 @@ namespace STOLON
 
             if (_currentDialogue is not null) // dialogue is here!
             {
-                if (_toDrawDialogueText == _currentDialogue.Text) // if no text is left to add
+                if (!_dialogueDismissed)
                 {
-                    _postTimeRead += elapsedMilliseconds; // only add postread if text is full
-                    if (_dialogueQueue.Count > 0 && _postTimeRead > _currentDialogueDrawArgs!.Value.PostMilliseconds) Next(); // ..and queue is full, go next.
-                }
-                else if (_msSinceLastChar > _currentDialogueDrawArgs!.Value.MSPerCharacterMap[_charsRead]) // else if its time for a new char..
-                {
-                    _toDrawDialogueText += _currentDialogue.Text[_charsRead]; // ..add said char.
-                    _charsRead++;
-                    _msSinceLastChar = 0;
+                    if (_toDrawDialogueText == _currentDialogue.Text) // if no text is left to add
+                    {
+                        _postTimeRead += elapsedMilliseconds; // only add postread if text is full
+                        if (_dialogueQueue.Count > 0 && _postTimeRead > Textframe.PostEntryMs)
+                        {
+                            Next(); // ..and queue is full, go next.
+                        }
+                        else if (_dialogueQueue.Count == 0 && _postTimeRead > PostDialogueMs)
+                        {
+                            // All dialogue has finished; auto-dismiss the frame, but keep the
+                            // entry around so hovering the hitbox can bring it back up.
+                            _dialogueDismissed = true;
+                            _isAwaitingMouseDialogueHover = false;
+                        }
+                    }
+                    else if (_msSinceLastChar > _currentDialogueDrawArgs!.Value.MSPerCharacterMap[_charsRead]) // else if its time for a new char..
+                    {
+                        _toDrawDialogueText += _currentDialogue.Text[_charsRead]; // ..add said char.
+                        _charsRead++;
+                        _msSinceLastChar = 0;
+                    }
                 }
 
                 _providerTextSizeTweener!.Update(elapsedMilliseconds / 1000f);
@@ -162,21 +185,20 @@ namespace STOLON
 
                 _dialogueTextPos = _bounds.Location + new Point((int)(_bounds.Width / 2f - _font.FastMeasure(_toDrawDialogueText).X / 2f), (int)(_bounds.Height / 2f));
                 _providerTextPos = _bounds.Location + new Point((int)(_bounds.Width / 2f - _font.FastMeasure(_currentDialogue.Name).X * _providerTextScaleCoefficient / 2f), (int)(BoxHeight - _font.Dimensions.Y - 5));
+
+                if (_isAwaitingMouseDialogueHover) _isShowingDialogue = true;
+                if (_hitbox.Contains(_input.Mouse.Position) && !_hide)
+                {
+                    _isAwaitingMouseDialogueHover = false;
+                    _isShowingDialogue = true;
+                }
+                else if (!_isAwaitingMouseDialogueHover)
+                {
+                    _isShowingDialogue = false;
+                }
             }
 
-            if (_isAwaitingMouseDialogueHover) shouldTextframeGoUp = true;
-            if (_hitbox.Contains(_input.Mouse.Position) && !_hide)
-            {
-                _isAwaitingMouseDialogueHover = false;
-                shouldTextframeGoUp = true;
-            }
-            else if (!_isAwaitingMouseDialogueHover)
-            {
-                shouldTextframeGoUp = false;
-            }
-
-            NumberHelper.Approach(ref _dialogueShowCoefficient, shouldTextframeGoUp ? 1f : 0f, elapsedMilliseconds);
-            //_dialogueShowCoefficient = Math.Clamp(_dialogueShowCoefficient, 0.1f, 1f);
+            NumberHelper.Approach(ref _dialogueShowCoefficient, _isShowingDialogue ? 1f : 0f, elapsedMilliseconds);
 
             _bounds = new Rectangle(
                 (int)Centering.CenterX(BoxWidth, 0, STOLON.VWidth).X,

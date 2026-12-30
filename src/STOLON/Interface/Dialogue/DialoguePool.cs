@@ -49,12 +49,18 @@
         /// </summary>
         public DialogueChain? Pick(DialogueManager dialogueManager)
         {
+            Console.WriteLine($"picking dailoguechain from dialoguepool with id '{Id}'...");
+
             List<Entry> eligible = new List<Entry>();
             foreach (Entry e in _entries)
                 if (dialogueManager.CanPlay(e.Chain))
                     eligible.Add(e);
 
-            if (eligible.Count == 0) return null;
+            if (eligible.Count == 0)
+            {
+                Console.WriteLine($"found no eligible entries.");
+                return null;
+            }
 
             // prevent back-to-back by dropping the last-played chain if we still have options
             if (dialogueManager.LastPlayedChainId is not null && eligible.Count > 1)
@@ -64,6 +70,7 @@
                     eligible = withoutLast;
             }
 
+            Console.WriteLine($"found {eligible.Count} entries.");
             return Random.Shared.PickWeightedFrom(eligible.Select(e => (e.Weight, e.Chain)));
         }
     }

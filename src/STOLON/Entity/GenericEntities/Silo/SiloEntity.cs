@@ -15,17 +15,9 @@
             MEMTurnClearAmount = 35_000; // 35kB
         }
 
-        public override bool HasWon(BoardState state, Point? origin = null)
+        public override ReadOnlySpan<SearchTarget> GetSearchTargets(BoardState state)
         {
-            if (origin.HasValue)
-            {
-                return state.SearchForAt(SearchTarget.GetDefaultTargets(), origin.Value, state.GetPlayerIndex(this));
-            }
-            else
-            {
-                return state.SearchFor(SearchTarget.GetDefaultTargets(), state.GetPlayerIndex(this));
-            }
-            //return state.SearchForAt(SearchTarget.GetDefaultTargets(), state.GetPlayerIndex(this));
+            return SearchTarget.GetDefaultTargets();
         }
 
         public override int GetAvailableMoves(BoardState state, Span<MoveData> buffer)

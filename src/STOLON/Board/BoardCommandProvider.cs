@@ -142,6 +142,7 @@ namespace STOLON
             if (entity.HasWon(flag.BoardWindow.Board.State, origin))
             {
                 _shell.WriteLine($"Win condition met for player {flag.BoardWindow.Board.State.CurrentPlayerIndex + 1} ({flag.BoardWindow.Board.State.CurrentEntity.Definition.Name})");
+                flag.BoardWindow.EndGame(flag.BoardWindow.Board.State.GetPlayerIndex(entity), origin);
             }
             else
             {

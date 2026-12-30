@@ -8,16 +8,10 @@ namespace STOLON
 
         public string Name { get; }
 
-        /// <summary>
-        /// The milliseconds the <see cref="DialogueEntry"/> stagnates after all the <see cref="Text"/> is displayed.
-        /// </summary>
-        public int PostMilliseconds { get; }
-
-        public DialogueEntry(string name, string text, int postMs = Textframe.PostReadMilliseconds)
+        public DialogueEntry(string name, string text)
         {
             Text = text;
             Name = name;
-            PostMilliseconds = postMs;
         }
     }
 }

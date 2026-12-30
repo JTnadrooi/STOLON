@@ -142,24 +142,24 @@ namespace STOLON
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool SearchForAt(ReadOnlySpan<SearchTarget> searchTargets, Point origin, int playerId = -1) => SearchForAt(searchTargets, origin.X, origin.Y, playerId);
+        public bool SearchForAt(ReadOnlySpan<SearchTarget> searchTargets, Point origin, int playerIndex = -1) => SearchForAt(searchTargets, origin.X, origin.Y, playerIndex);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool SearchForAt(ReadOnlySpan<SearchTarget> searchTargets, int originX, int originY, int playerId = -1)
+        public bool SearchForAt(ReadOnlySpan<SearchTarget> searchTargets, int originX, int originY, int playerIndex = -1)
         {
             foreach (SearchTarget target in searchTargets)
-                if (SearchForAt(target, originX, originY, playerId)) return true;
+                if (SearchForAt(target, originX, originY, playerIndex)) return true;
             return false;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool SearchForAt(in SearchTarget target, Point origin, int playerId = -1) => SearchForAt(target, origin.X, origin.Y, playerId);
+        public bool SearchForAt(in SearchTarget target, Point origin, int playerIndex = -1) => SearchForAt(target, origin.X, origin.Y, playerIndex);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool SearchForAt(in SearchTarget target, int originX, int originY, int playerId = -1)
+        public bool SearchForAt(in SearchTarget target, int originX, int originY, int playerIndex = -1)
         {
             int occupiedPlayerId = _tiles[originX, originY].GetOccupiedByPlayerIndex();
 
             if (occupiedPlayerId == -1) return false;
-            if (playerId != -1 && playerId != occupiedPlayerId) return false;
+            if (playerIndex != -1 && playerIndex != occupiedPlayerId) return false;
 
             for (int k = 0; k < target.Nodes.Length; k++)
             {
@@ -193,7 +193,32 @@ namespace STOLON
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public int GetPlayerIndex(Entity entity) => entity == Player1 ? 0 : 1;
+        public int GetPlayerIndex(Entity entity)
+        {
+            if (entity == Player1)
+            {
+                return 0;
+            }
+            else if (entity == Player2)
+            {
+                return 1;
+            }
+            else throw new ArgumentException("Entity not part of state", nameof(entity));
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public Entity GetPlayer(int playerIndex)
+        {
+            if (playerIndex == 0)
+            {
+                return Player1;
+            }
+            else if (playerIndex == 1)
+            {
+                return Player2;
+            }
+            else throw new ArgumentOutOfRangeException(nameof(playerIndex));
+        }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool RemoveAttributes(Point tilePos, TileAttributes attributesToRemove)
@@ -239,6 +264,62 @@ namespace STOLON
                 return moveHandlerRegistry.GetByCode(move.HandlerTypeCode).Apply(this, performer, move);
             }
             return null;
+        }
+
+        /// <summary>
+        /// Gets all valid completed <see cref="SearchTarget"/> matches that <b>contain</b> the <paramref name="origin"/> point.
+        /// </summary>
+        public Point[] GetMatchingTiles(ReadOnlySpan<SearchTarget> searchTargets, Point origin, int playerIndex = -1)
+        {
+            int occupiedPlayerId = _tiles[origin.X, origin.Y].GetOccupiedByPlayerIndex();
+
+            if (occupiedPlayerId == -1) return Array.Empty<Point>();
+            if (playerIndex != -1 && playerIndex != occupiedPlayerId) return Array.Empty<Point>();
+
+            HashSet<Point> result = new HashSet<Point>();
+
+            foreach (SearchTarget target in searchTargets)
+            {
+                for (int k = 0; k < target.Nodes.Length; k++)
+                {
+                    int offsetOriginX = origin.X - target.Nodes[k].X;
+                    int offsetOriginY = origin.Y - target.Nodes[k].Y;
+
+                    bool ok = true;
+                    for (int i = 0; i < target.Nodes.Length; i++)
+                    {
+                        if (i == k) continue;
+
+                        int x = target.Nodes[i].X + offsetOriginX;
+                        int y = target.Nodes[i].Y + offsetOriginY;
+
+                        if (x < 0 || x >= _dimensions.X || y < 0 || y >= _dimensions.Y)
+                        {
+                            ok = false;
+                            break;
+                        }
+
+                        if (_tiles[x, y].GetOccupiedByPlayerIndex() != occupiedPlayerId)
+                        {
+                            ok = false;
+                            break;
+                        }
+                    }
+
+                    if (ok)
+                    {
+                        // the whole target is present so record all of its tiles
+                        for (int i = 0; i < target.Nodes.Length; i++)
+                        {
+                            int x = target.Nodes[i].X + offsetOriginX;
+                            int y = target.Nodes[i].Y + offsetOriginY;
+                            result.Add(new Point(x, y));
+                        }
+                    }
+                }
+            }
+
+            return result.ToArray();
         }
 
         public bool IsTerminal(out int winner, Point? origin = null)

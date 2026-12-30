@@ -50,7 +50,19 @@ namespace STOLON
             Definition = definition;
         }
 
-        public virtual bool HasWon(BoardState state, Point? origin = null)
+        public bool HasWon(BoardState state, Point? origin = null)
+        {
+            if (origin.HasValue)
+            {
+                return state.SearchForAt(GetSearchTargets(state), origin.Value, state.GetPlayerIndex(this));
+            }
+            else
+            {
+                return state.SearchFor(GetSearchTargets(state), state.GetPlayerIndex(this));
+            }
+        }
+
+        public virtual ReadOnlySpan<SearchTarget> GetSearchTargets(BoardState state)
         {
             throw new NotImplementedException();
         }
@@ -80,6 +92,13 @@ namespace STOLON
             if (n < 0 || n > buffer.Length) throw new InvalidOperationException("Buffer invalid.");
             return buffer.AsSpan(0, n).ToArray();
         }
+
+        //public bool HasAvailableMoves(BoardState state)
+        //{
+        //    Span<MoveData> buffer = stackalloc MoveData[state.GetMaxMoves()];
+        //    int n = GetAvailableMoves(state, buffer);
+        //    return n > 0;
+        //}
     }
 
     public static class EntityDrawingExtensions

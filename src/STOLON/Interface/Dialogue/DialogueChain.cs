@@ -35,7 +35,7 @@ namespace STOLON
 
             int estimatedDuration = 0;
             foreach (DialogueEntry e in Entries)
-                estimatedDuration += e.Text.Length * Textframe.MilisecondsPerCharacter + e.PostMilliseconds;
+                estimatedDuration += e.Text.Length * Textframe.MsPerCharacter + Textframe.PostEntryMs;
             EstimatedDurationMs = estimatedDuration;
         }
 
@@ -53,5 +53,10 @@ namespace STOLON
 
         public static DialogueChain GetMonologue(string name, float importance, params string[] entryTexts)
             => new DialogueChain(entryTexts.Select(t => new DialogueEntry(name, t)), importance);
+
+        public override string ToString()
+        {
+            return $"{{Entries: [{Entries.ToJoinedString(", ")}], Importance: {Importance}}}";
+        }
     }
 }

@@ -1,5 +1,8 @@
 ﻿namespace STOLON
 {
+    public record class GetDialoguePoolOnEvaluateContext(Entity Instance, IEnumerable<EvaluatedMoveData> EvaluatedMoves);
+    public record class GetDialoguePoolOnTerminalStateContext(Entity Instance, BoardState State, Entity? Winner);
+
     [Dependency(ServiceLifetime.Singleton)]
     public abstract class EntityDefinition : IMipmapped, IEquatable<EntityDefinition>
     {
@@ -58,9 +61,9 @@
             return GetDefaultEntity(GetDefaultMoveProvider(moveProviderRegistry));
         }
 
-        public virtual DialoguePool? GetDialoguePoolOnEvaluate(IEnumerable<EvaluatedMoveData> evaluatedMoves, Entity entity) => null;
+        public virtual DialoguePool? GetDialoguePoolOnEvaluate(GetDialoguePoolOnEvaluateContext context) => null;
 
-        public virtual DialoguePool? GetDialoguePoolOnTerminalState(BoardState state, Entity entity) => null;
+        public virtual DialoguePool? GetDialoguePoolOnTerminalState(GetDialoguePoolOnTerminalStateContext context) => null;
 
         public virtual DialoguePool? GetDialoguePoolOnSelect() => null;
     }

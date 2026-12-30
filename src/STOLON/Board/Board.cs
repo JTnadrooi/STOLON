@@ -38,6 +38,10 @@ namespace STOLON
 
         private readonly Listbox _attributeListbox;
 
+        private WinAnimationController? _winAnimation;
+
+        public bool AnimationIsInProgress => _winAnimation?.IsRunning ?? false;
+
         public Board(ITexture2DCollection textures, IFont2DCollection fonts, BoardState initialState)
         {
             _textures = textures;
@@ -59,11 +63,22 @@ namespace STOLON
 
             _attributeListbox = new Listbox(fonts.Medium);
 
-            Camera = new Camera2D() { Zoom = 1f };
+            Camera = new Camera2D()
+            {
+                Zoom = 1f
+            };
+        }
+
+        public void StartEndAnimation(Point[] tilesToFlash)
+        {
+            _winAnimation = new WinAnimationController(_state);
+            _winAnimation.Start(tilesToFlash);
         }
 
         public void Update(int elapsedMilliseconds)
         {
+            _winAnimation?.Update(elapsedMilliseconds);
+
             for (int x = 0; x < _state.Dimensions.X; x++)
                 for (int y = 0; y < _state.Dimensions.Y; y++)
                 {
@@ -183,6 +198,8 @@ namespace STOLON
                     }
 
                     drawingContext.DrawFlash(_attributeFlash[x, y], tileWorldPos, new Point(TileSize, TileSize), Color.White, scale: Camera.AntiScale);
+                    if (_winAnimation is not null)
+                        drawingContext.DrawFlash(_winAnimation[x, y], tileWorldPos, new Point(TileSize, TileSize), Color.White, scale: Camera.AntiScale);
                 }
             }
 

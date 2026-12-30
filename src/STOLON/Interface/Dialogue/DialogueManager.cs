@@ -9,24 +9,17 @@
         }
 
         private readonly Textframe _textframe;
-        private Textframe Textframe => _textframe;
+        public Textframe Textframe => _textframe;
 
         private long _nowMs;
         private long _lastPlayEndMs = long.MinValue / 2;
         private long _lastPlayDurationMs;
 
-        private readonly Dictionary<string, LineState> _lineStates = new Dictionary<string, LineState>();
         private readonly IRichLogger _logger;
 
         public const int BaseGapMs = 2000;
 
         public string? LastPlayedChainId { get; private set; }
-
-        public bool Hide
-        {
-            get => _textframe.Hide;
-            set => _textframe.Hide = value;
-        }
 
         public DialogueManager(IRichLogger logger, ITexture2DCollection textures, IFont2DCollection fonts, IInputManager input)
         {
@@ -49,19 +42,17 @@
 
         public bool CanPlay(DialogueChain chain)
         {
-            if (_lineStates.TryGetValue(chain.Id, out LineState? state))
-                return false;
-
+            if (chain.Importance >= 1f)
+            {
+                return true;
+            }
             long gapMs = ComputeRequiredGapMs(chain.Importance, _lastPlayDurationMs);
             return _nowMs - _lastPlayEndMs >= gapMs;
         }
 
         public void Commit(DialogueChain chain)
         {
-            if (!_lineStates.TryGetValue(chain.Id, out LineState? state))
-                _lineStates[chain.Id] = state = new LineState();
-
-            state.LastPlayedMs = _nowMs;
+            Console.WriteLine($"dialogue committing to chain: {chain}.");
 
             long durationMs = (long)chain.EstimatedDurationMs;
             _lastPlayEndMs = _nowMs + durationMs;
@@ -82,6 +73,7 @@
         public void Speak(DialoguePool pool)
         {
             DialogueChain? chain = PickAndCommit(pool);
+            Console.WriteLine($"dialogue speaking chain: {chain?.ToString() ?? StringHelpers.NULL_STRING}.");
 
             if (chain is null) return;
 
@@ -93,6 +85,8 @@
 
         private static long ComputeRequiredGapMs(float importance, long prevDurationMs)
         {
+            if (importance >= 1f) throw new InvalidOperationException();
+
             float inv = Math.Clamp(1.0f - importance, 0.0f, 1.0f);
             const float DurationScale = 1f;
             return (long)(inv * (BaseGapMs + prevDurationMs * DurationScale));

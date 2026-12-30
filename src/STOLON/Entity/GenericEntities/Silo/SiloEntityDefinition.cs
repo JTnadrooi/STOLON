@@ -1,4 +1,6 @@
-﻿namespace STOLON
+﻿using System.Reflection;
+
+namespace STOLON
 {
     public class SiloEntityDefinition : EntityDefinition
     {
@@ -55,7 +57,7 @@
 
             _winPool = new DialoguePool("silo.win")
                 .AddMonologue(Name, "Yay.", importance: 1f, weight: 1f)
-                .AddMonologue(Name, "You playing like that was all your doing.", importance: 1f, weight: 0.5f);
+                .AddMonologue(Name, "You playing like that was all your doing~", importance: 1f, weight: 0.5f);
 
             _selectPool = new DialoguePool("silo.select")
                 .AddMonologue(Name, "*whistles~*", importance: 1f, weight: 1f);
@@ -99,9 +101,9 @@
             return moveProviderRegistry.Get<SiloMoveProvider>();
         }
 
-        public override DialoguePool? GetDialoguePoolOnEvaluate(IEnumerable<EvaluatedMoveData> evaluatedMoves, Entity entity)
+        public override DialoguePool? GetDialoguePoolOnEvaluate(GetDialoguePoolOnEvaluateContext context)
         {
-            EvaluatedMoveData[] moves = evaluatedMoves.ToArray();
+            EvaluatedMoveData[] moves = context.EvaluatedMoves.ToArray();
 
             if (moves.Length == 1 && moves[0].Move == MoveData.EndTurn) return null;
 
@@ -139,25 +141,20 @@
             };
         }
 
-        public override DialoguePool? GetDialoguePoolOnTerminalState(BoardState state, Entity entity)
+        public override DialoguePool? GetDialoguePoolOnTerminalState(GetDialoguePoolOnTerminalStateContext context)
         {
-            if (state.IsTerminal(out int winner))
+            if (context.Winner == context.Instance)
             {
-                if (winner == state.GetPlayerIndex(entity))
-                {
-                    return _winPool;
-                }
-                else if (winner == -1)
-                {
-                    return _tiePool;
-                }
-                else
-                {
-                    return _losePool;
-                }
+                return _winPool;
             }
-
-            return null;
+            else if (context.Winner is null)
+            {
+                return _tiePool;
+            }
+            else
+            {
+                return _losePool;
+            }
         }
 
         public override DialoguePool? GetDialoguePoolOnSelect()
