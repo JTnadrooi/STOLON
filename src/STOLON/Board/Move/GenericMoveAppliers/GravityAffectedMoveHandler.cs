@@ -26,6 +26,7 @@ namespace STOLON
             // like when silo cannot do that after using ability
 
             state.CurrentMoveIndex++;
+            state.OccupiedTileCount++;
             performer.MEMBytesUsed += MEMBytesRequired;
 
             return finalPos;

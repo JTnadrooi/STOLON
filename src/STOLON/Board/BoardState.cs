@@ -23,12 +23,18 @@ namespace STOLON
         public Entity Player1 => _player1;
         public Entity Player2 => _player2;
         public bool IsMirror => _player1.GetType() == _player2.GetType();
+        public bool IsFull => OccupiedTileCount == (_dimensions.X * _dimensions.Y);
 
         public int CurrentPlayerIndex;
         public int OtherPlayerIndex => CurrentPlayerIndex == 0 ? 1 : 0;
         public int CurrentMoveIndex;
         public int CurrentTurnIndex;
         public int CurrentCycleIndex => (int)((float)CurrentTurnIndex / (float)PlayerCount);
+
+        /// <summary>
+        /// Holds the amount of tiles occupied by any player. Used to know when the state is a tie (in a performant manner).
+        /// </summary>
+        public int OccupiedTileCount = 0;
 
         private readonly Tile[,] _tiles;
         private readonly Entity _player1;
@@ -237,10 +243,11 @@ namespace STOLON
 
         public bool IsTerminal(out int winner, Point? origin = null)
         {
-            //if (origin.HasValue)
-            //{
-            //    Console.WriteLine("A");
-            //}
+            if (IsFull)
+            {
+                winner = -1;
+                return true;
+            }
             if (Player1.HasWon(this, origin))
             {
                 winner = 0;
@@ -251,6 +258,7 @@ namespace STOLON
                 winner = 1;
                 return true;
             }
+
             winner = -1;
             return false;
         }

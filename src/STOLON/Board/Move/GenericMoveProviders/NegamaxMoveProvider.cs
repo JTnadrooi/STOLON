@@ -187,7 +187,7 @@ namespace STOLON
                     //return WinScore - _depth + depth; // prefer faster wins
                     return WinScore;
                 }
-                else if (winner < 0) // terminal but no winner (tie)
+                else if (winner == -1) // terminal but no winner (tie)
                 {
                     return 0;
                 }
