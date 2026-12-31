@@ -1,4 +1,4 @@
-﻿using Autofac;
+using Autofac;
 using DiscordRPC.Logging;
 using System;
 using System.Collections.Generic;
@@ -15,6 +15,7 @@ namespace STOLON
         private readonly IConfiguration _config;
         private readonly Lazy<Environment> _environment;
         private readonly Lazy<Shell> _shell;
+        private readonly Lazy<IFont2DCollection> _fonts;
         private readonly Lazy<DiscordRichPresence> _drp;
         private readonly Lazy<IEnumerable<IResourceCollection>> _resourceCollections;
         private readonly Lazy<FoliageEngine> _foliageEngine;
@@ -39,16 +40,17 @@ namespace STOLON
             Lazy<Environment> environment,
             Lazy<DiscordRichPresence> drp,
             Lazy<Shell> shell,
+            Lazy<IFont2DCollection> fonts,
             Lazy<IEnumerable<IResourceCollection>> resourceCollections,
             Lazy<FoliageEngine> foliageEngine,
             Lazy<DrawingContext> drawingContext)
         {
-            _logger = logger;
             _input = input;
             _tasks = tasks;
             _config = config;
             _environment = environment;
             _shell = shell;
+            _fonts = fonts;
             _drp = drp;
             _resourceCollections = resourceCollections;
             _foliageEngine = foliageEngine;
@@ -199,7 +201,7 @@ namespace STOLON
                 _drawingContext.Value.BeginScene();
 
                 _environment.Value.Draw(_drawingContext.Value);
-                //_drawingContext.DrawString(_fonts.Small, Version, new Vector2(V_WIDTH / 2 - _fonts.Small.FastMeasure(Version).X / 2, 500));
+                _drawingContext.Value.DrawString(_fonts.Value.Medium, Version, new Vector2(VWidth / 2 - _fonts.Value.Medium.FastMeasure(Version).X / 2, 500));
                 _drawingContext.Value.DrawRectangle(STOLON.Instance.GetVirtualBounds(), Color.White, 1);
                 _topFoliage!.Draw(_drawingContext.Value);
 
@@ -342,6 +344,7 @@ namespace STOLON
 
         static STOLON()
         {
+            Logging.Initialize(new RichLogger() { Silent = false });
         }
 
         public static string GetSplashText() => GetSplashText(out _);
