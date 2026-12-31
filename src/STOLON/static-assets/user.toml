@@ -34,7 +34,7 @@ scaling_method = "integer" # allowed values: nearest_neighbour | integer
 
 
 [graphics.crt]
-enable = false
+enable = true
 
 [cli]
 catch_errors = false
