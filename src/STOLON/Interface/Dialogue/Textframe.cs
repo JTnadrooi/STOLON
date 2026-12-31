@@ -151,7 +151,8 @@ namespace STOLON
 
             _msSinceLastChar += elapsedMilliseconds;
 
-            if (_dialogueQueue.Count > 0 && _currentDialogue is null) Next();
+            if (_dialogueQueue.Count > 0 && (_currentDialogue is null || _dialogueDismissed))
+                Next();
 
             if (_currentDialogue is not null) // dialogue is here!
             {
