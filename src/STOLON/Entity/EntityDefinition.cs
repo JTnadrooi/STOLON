@@ -53,12 +53,12 @@
         public virtual int GetVirtualAllocation(EntitySelection info)
             => info.GetAllocation(Id);
 
-        public abstract Entity GetDefaultEntity(MoveProvider? moveProvider);
+        public abstract Entity CreateDefaultEntity(MoveProvider? moveProvider);
         public abstract MoveProvider GetDefaultMoveProvider(MoveProviderRegistry moveProviderRegistry);
 
-        public Entity GetDefaultEntityWithDefaultMoveProvider(MoveProviderRegistry moveProviderRegistry)
+        public Entity CreateDefaultEntityWithDefaultMoveProvider(MoveProviderRegistry moveProviderRegistry)
         {
-            return GetDefaultEntity(GetDefaultMoveProvider(moveProviderRegistry));
+            return CreateDefaultEntity(GetDefaultMoveProvider(moveProviderRegistry));
         }
 
         public virtual DialoguePool? GetDialoguePoolOnEvaluate(GetDialoguePoolOnEvaluateContext context) => null;

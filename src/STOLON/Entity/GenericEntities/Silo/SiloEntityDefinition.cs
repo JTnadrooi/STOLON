@@ -91,7 +91,7 @@ namespace STOLON
                 .ApplyMultiplierWhen(info.Entries.Count > 3, 0.5f)
                 .End();
 
-        public override Entity GetDefaultEntity(MoveProvider? moveProvider)
+        public override Entity CreateDefaultEntity(MoveProvider? moveProvider)
         {
             return new SiloEntity(this, _textures, _moveHandlerRegistry, moveProvider);
         }

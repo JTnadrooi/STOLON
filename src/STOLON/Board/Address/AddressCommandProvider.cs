@@ -50,7 +50,7 @@ namespace STOLON
             return _addresses.First(a => a.Id == address);
         }
 
-        private Entity GetEntity(string id, int playerIndex, Gamemode gamemode)
+        private Entity CreateEntity(string id, int playerIndex, Gamemode gamemode)
         {
             MoveProvider moveProvider;
             EntityDefinition entityDefinition = _entityDefinitions.First(d => d.Id == id);
@@ -63,15 +63,15 @@ namespace STOLON
                 moveProvider = entityDefinition.GetDefaultMoveProvider(_moveProviderRegistry);
             }
 
-            return entityDefinition.GetDefaultEntity(moveProvider);
+            return entityDefinition.CreateDefaultEntity(moveProvider);
         }
 
         private void SetPlayers(InitAddressCommandFlag flag, string? player1, string? player2, Gamemode gamemode)
         {
             if (player1 is not null)
-                flag.Player1 = GetEntity(player1, 0, gamemode);
+                flag.Player1 = CreateEntity(player1, 0, gamemode);
             if (player2 is not null)
-                flag.Player2 = GetEntity(player2, 1, gamemode);
+                flag.Player2 = CreateEntity(player2, 1, gamemode);
         }
 
         [KernelCommand("Sets the target address.", Id = "addr set", Aliases = ["sadr"])]
@@ -112,7 +112,7 @@ namespace STOLON
 
             try
             {
-                flag.SetPlayer(playerIndex, GetEntity(id, playerIndex, gamemode));
+                flag.SetPlayer(playerIndex, CreateEntity(id, playerIndex, gamemode));
             }
             catch (ArgumentException e)
             {
