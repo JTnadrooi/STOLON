@@ -262,6 +262,9 @@ namespace STOLON
 
         protected int Negamax(BoardState state, Point? possibleWinOrigin, int depth, int alpha, int beta)
         {
+            // I can do this hack because currently no move that does not return a possible win origin can cause a win
+            if (possibleWinOrigin.HasValue)
+            {
             if (state.IsTerminal(out int winner, possibleWinOrigin))
             {
                 // "prefer" logic commented out bc that will be for the outer evaluator to decide. (+ uncommenting also makes it a bit slower, ~15%)
@@ -279,6 +282,11 @@ namespace STOLON
                     //return -WinScore + _depth - depth; // prefer slower losses
                     return -WinScore;
                 }
+                }
+            }
+            else if (state.IsFull)
+            {
+                return 0;
             }
 
             // commented bc (findings); 
