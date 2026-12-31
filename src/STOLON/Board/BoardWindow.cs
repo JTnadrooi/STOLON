@@ -422,21 +422,28 @@ namespace STOLON
 
             // temp
 
-            if (_input.Keyboard.IsClicked(Keys.OemCloseBrackets))
-            {
-                _board.State.AddAttributes(new Point(0, 0), TileAttributes.Player2Occupied | TileAttributes.Solid);
-                _board.State.AddAttributes(new Point(1, 0), TileAttributes.Player2Occupied | TileAttributes.Solid);
-                _board.State.AddAttributes(new Point(2, 0), TileAttributes.Player2Occupied | TileAttributes.Solid);
-                _board.State.AddAttributes(new Point(3, 0), TileAttributes.Player2Occupied | TileAttributes.Solid);
+            //if (_input.Keyboard.IsClicked(Keys.OemCloseBrackets))
+            //{
+            //    // when doing this flash will not happen as origin will be null as target will not be found after move that leaves origin but turnend/ability move instead
+            //    TileAttributes playerAttr = TileAttributes.Player1Occupied;
 
-
-                // Console.WriteLine(_board.State.HasImmediateWin(_board.State.CurrentEntity, _moveHandlerRegistry));
-            }
+            //    _board.State.AddAttributes(new Point(0, 0), playerAttr | TileAttributes.Solid);
+            //    _board.State.AddAttributes(new Point(1, 0), playerAttr | TileAttributes.Solid);
+            //    _board.State.AddAttributes(new Point(2, 0), playerAttr | TileAttributes.Solid);
+            //    _board.State.AddAttributes(new Point(3, 0), playerAttr | TileAttributes.Solid);
+            //}
         }
 
         public PlayerWindow GetPlayerWindow(Entity player)
         {
             return ((PlayerWindow)ChildWindows.First(w => w is PlayerWindow playerWindow && playerWindow.Entity == player));
+        }
+
+        public Entity? GetComputerControlledEntity()
+        {
+            if (_board.State.Player1.MoveProvider is not UserMoveProvider) return _board.State.Player1;
+            else if (_board.State.Player2.MoveProvider is not UserMoveProvider) return _board.State.Player2;
+            else return null;
         }
 
         public void EndGame(int winnerIndex, Point? origin = null)
@@ -461,18 +468,23 @@ namespace STOLON
 
             _winnerIndex = winnerIndex;
 
-            // do winning dialogue (if opponent
-            //Entity? comEntity = null;
-            //if (_board.State.Player1.MoveProvider is not UserMoveProvider) comEntity = _board.State.Player1;
-            //else if (_board.State.Player2.MoveProvider is not UserMoveProvider) comEntity = _board.State.Player2;
-
-            Logging.Log(">requesting ending dialogue for winner.");
+            // do winning dialogue (only if opponent isn't controlled by user)
+            Entity? _comEntity = GetComputerControlledEntity();
+            if (_comEntity is not null && _comEntity == winner)
+            {
+                Logging.Log(">winner controlled by computer, requesting ending dialogue from winner.");
             DialoguePool? dialoguePool = winner.Definition.GetDialoguePoolOnTerminalState(new GetDialoguePoolOnTerminalStateContext(winner, _board.State, winner));
             if (dialoguePool is not null)
             {
                 Logging.Log("<found, speaking.");
                 _dialogueManager.Speak(dialoguePool);
             }
+            }
+            else
+            {
+                Logging.Log("winner not controlled by computer, no dialogue will be requested.");
+            }
+
         }
 
         protected override void DrawContents(DrawingContext drawingContext)
