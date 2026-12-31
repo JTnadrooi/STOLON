@@ -41,70 +41,113 @@ namespace STOLON
         }
 
         public static EvaluatedMoveData PickHighestScoringMove(IEnumerable<EvaluatedMoveData> moves) => moves.MaxBy(m => m.Score)!;
-        public static EvaluatedMoveData PickHighestScoringMoveWithRandomness(
+        public static EvaluatedMoveData PickHighestScoringMoveWithRandomness( // absolute ai slop that doesnt really work but works *just* enough to justify its place in the code, total redo soon
             IEnumerable<EvaluatedMoveData> moves,
             Random? random = null,
-            double candidateRangeFraction = 0.05,
-            double temperatureFactor = 0.2)
+            float temperatureFactor = 0.75f,
+            float outlierFactor = 50.0f,
+            int winScoreThreshold = 1_000_000)
         {
             random ??= Random.Shared;
 
             IList<EvaluatedMoveData> moveList = moves as IList<EvaluatedMoveData> ?? moves.ToList();
-            if (moveList.Count == 0) throw new InvalidOperationException("Cannot pick from an empty move set.");
-            if (moveList.Count == 1) return moveList[0];
+            if (moveList.Count == 0)
+                throw new InvalidOperationException("Cannot pick from an empty move set.");
+            if (moveList.Count == 1)
+                return moveList[0];
 
-            // find best and worst.
-            int bestScore = int.MinValue;
-            int worstScore = int.MaxValue;
+            // win-score isolation: if any winning move exists, only consider wins
+            List<EvaluatedMoveData> winningMoves = new List<EvaluatedMoveData>();
             foreach (EvaluatedMoveData move in moveList)
             {
-                if (move.Score > bestScore) bestScore = move.Score;
-                if (move.Score < worstScore) worstScore = move.Score;
+                if (move.Score >= winScoreThreshold)
+                    winningMoves.Add(move);
             }
 
-            int range = bestScore - worstScore;
+            List<EvaluatedMoveData> candidates;
 
-            // define candidates as moves within this gap of the best score
-            double maxGap = range > 0 ? Math.Max(1.0, range * candidateRangeFraction) : 0.0;
-
-            // group by score
-            Dictionary<int, List<EvaluatedMoveData>> groups = new Dictionary<int, List<EvaluatedMoveData>>();
-
-            foreach (EvaluatedMoveData move in moveList)
+            if (winningMoves.Count > 0)
             {
-                if (bestScore - move.Score <= maxGap)
+                candidates = winningMoves;
+            }
+            else
+            {
+                // sort by score descending
+                List<EvaluatedMoveData> sorted = new List<EvaluatedMoveData>(moveList);
+                sorted.Sort((a, b) => b.Score.CompareTo(a.Score));
+
+                // absolute gap: any gap this large is always a cluster boundary.
+                // roughly half the fallback-vs-normal separation observed in this game.
+                // also handles the case where the only nonzero gap IS an outlier
+                // (no relative baseline exists to compare against)
+                int absGap = winScoreThreshold / 2000;
+
+                // find smallest nonzero gap below absGap, for relative comparison
+                int minSmallGap = int.MaxValue;
+                for (int i = 0; i < sorted.Count - 1; i++)
                 {
-                    if (!groups.TryGetValue(move.Score, out List<EvaluatedMoveData>? group))
-                        groups[move.Score] = group = new List<EvaluatedMoveData>();
-
-                    group.Add(move);
+                    int gap = sorted[i].Score - sorted[i + 1].Score;
+                    if (gap > 0 && gap < absGap && gap < minSmallGap)
+                        minSmallGap = gap;
                 }
+
+                // relative threshold: gap much larger than the smallest small gap
+                // is also a cluster boundary
+                float relativeThreshold = minSmallGap == int.MaxValue
+                    ? float.MaxValue
+                    : minSmallGap * outlierFactor;
+
+                // find cluster end: split at the first gap exceeding either threshold
+                int clusterEnd = sorted.Count - 1;
+                for (int i = 0; i < sorted.Count - 1; i++)
+                {
+                    int gap = sorted[i].Score - sorted[i + 1].Score;
+                    if (gap <= 0) continue;
+                    if (gap >= absGap || gap > relativeThreshold)
+                    {
+                        clusterEnd = i;
+                        break;
+                    }
+                }
+
+                candidates = new List<EvaluatedMoveData>();
+                for (int i = 0; i <= clusterEnd; i++)
+                    candidates.Add(sorted[i]);
             }
 
-            // weight each score group
-            double temperature = Math.Max(1.0, maxGap * temperatureFactor);
+            // group candidates by score
+            Dictionary<int, List<EvaluatedMoveData>> groups = new Dictionary<int, List<EvaluatedMoveData>>();
+            foreach (EvaluatedMoveData move in candidates)
+            {
+                if (!groups.TryGetValue(move.Score, out List<EvaluatedMoveData>? list))
+                    groups[move.Score] = list = new List<EvaluatedMoveData>();
+                list.Add(move);
+            }
 
+            // temperature based on candidate spread, not full range
+            int bestScore = candidates[0].Score;
+            int worstCandidate = candidates[^1].Score;
+            int spread = bestScore - worstCandidate;
+            float temperature = MathF.Max(1.0f, spread * temperatureFactor);
+
+            // weight each score group by exp((score - best) / T)
             List<KeyValuePair<int, List<EvaluatedMoveData>>> groupList = groups.ToList();
-            double[] weights = new double[groupList.Count];
-            double totalWeight = 0;
-
+            float[] weights = new float[groupList.Count];
+            float totalWeight = 0;
             for (int i = 0; i < groupList.Count; i++)
             {
-                double gap = groupList[i].Key - bestScore;
-                weights[i] = Math.Exp(gap / temperature);
+                weights[i] = MathF.Exp((groupList[i].Key - bestScore) / temperature);
                 totalWeight += weights[i];
             }
 
-            // sample a score group
-            double roll = random.NextDouble() * totalWeight;
-            double accumulatedWeight = 0;
+            // sample a score group, then uniform within the group
+            float roll = (float)random.NextDouble() * totalWeight;
+            float acc = 0;
             List<EvaluatedMoveData> chosen = groupList[^1].Value;
-
             for (int i = 0; i < groupList.Count; i++)
             {
-                accumulatedWeight += weights[i];
-
-                if (roll <= accumulatedWeight)
+                acc += weights[i];
+                if (roll <= acc)
                 {
                     chosen = groupList[i].Value;
                     break;
@@ -265,23 +308,23 @@ namespace STOLON
             // I can do this hack because currently no move that does not return a possible win origin can cause a win
             if (possibleWinOrigin.HasValue)
             {
-            if (state.IsTerminal(out int winner, possibleWinOrigin))
-            {
-                // "prefer" logic commented out bc that will be for the outer evaluator to decide. (+ uncommenting also makes it a bit slower, ~15%)
-                if (winner == state.CurrentPlayerIndex)
+                if (state.IsTerminal(out int winner, possibleWinOrigin))
                 {
-                    //return WinScore - _depth + depth; // prefer faster wins
-                    return WinScore;
-                }
-                else if (winner == -1) // terminal but no winner (tie)
-                {
-                    return 0;
-                }
-                else
-                {
-                    //return -WinScore + _depth - depth; // prefer slower losses
-                    return -WinScore;
-                }
+                    // "prefer" logic commented out bc that will be for the outer evaluator to decide. (+ uncommenting also makes it a bit slower, ~15%)
+                    if (winner == state.CurrentPlayerIndex)
+                    {
+                        //return WinScore - _depth + depth; // prefer faster wins
+                        return WinScore;
+                    }
+                    else if (winner == -1) // terminal but no winner (tie)
+                    {
+                        return 0;
+                    }
+                    else
+                    {
+                        //return -WinScore + _depth - depth; // prefer slower losses
+                        return -WinScore;
+                    }
                 }
             }
             else if (state.IsFull)
