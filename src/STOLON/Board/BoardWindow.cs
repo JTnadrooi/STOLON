@@ -1,13 +1,4 @@
-﻿using AsitLib.CommandLine;
-using MonoGame.Extended;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using static STOLON.BoardWindow;
-
-namespace STOLON
+﻿namespace STOLON
 {
     public class BoardWindow : Window
     {
@@ -257,7 +248,6 @@ namespace STOLON
             _board.Camera.ScreenOffset = new Vector2(ComputeTargetCameraOffset(), 0); // 50
             _shortcuts = new ShortcutView(this);
             _shell = shell;
-
             _targetZoom = MathF.Max(0.45f, 4f / initialState.Dimensions.X) * 0.6f;
             _targetCameraPos = new Vector2(initialState.Dimensions.X / 2f, initialState.Dimensions.Y / 2f) * Board.TileSize;
 
@@ -434,6 +424,11 @@ namespace STOLON
             //}
         }
 
+        protected override void OnClose()
+        {
+            _commandManager.ClearFlag([typeof(BoardCommandFlag)]);
+        }
+
         public PlayerWindow GetPlayerWindow(Entity player)
         {
             return ((PlayerWindow)ChildWindows.First(w => w is PlayerWindow playerWindow && playerWindow.Entity == player));
@@ -473,12 +468,12 @@ namespace STOLON
             if (_comEntity is not null && _comEntity == winner)
             {
                 Logging.Log(">winner controlled by computer, requesting ending dialogue from winner.");
-            DialoguePool? dialoguePool = winner.Definition.GetDialoguePoolOnTerminalState(new GetDialoguePoolOnTerminalStateContext(winner, _board.State, winner));
-            if (dialoguePool is not null)
-            {
-                Logging.Log("<found, speaking.");
-                _dialogueManager.Speak(dialoguePool);
-            }
+                DialoguePool? dialoguePool = winner.Definition.GetDialoguePoolOnTerminalState(new GetDialoguePoolOnTerminalStateContext(winner, _board.State, winner));
+                if (dialoguePool is not null)
+                {
+                    Logging.Log("<found, speaking.");
+                    _dialogueManager.Speak(dialoguePool);
+                }
             }
             else
             {

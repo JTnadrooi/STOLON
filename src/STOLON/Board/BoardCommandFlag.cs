@@ -10,6 +10,8 @@ namespace STOLON
     {
         public BoardWindow BoardWindow { get; }
 
+        public override bool IsWeak => false;
+
         public BoardCommandFlag(BoardWindow boardWindow, Entity targetEntity)
         {
             BoardWindow = boardWindow;

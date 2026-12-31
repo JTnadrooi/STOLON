@@ -23,7 +23,7 @@ namespace STOLON
                 if (cmd.RequiredFlag is not null && cmd.RequiredFlag != _commandManager.Value.ActiveFlag?.GetType())
                 {
                     context.Flags |= ExecutingContextFlags.PreventCommand;
-                    throw new CommandException("Required flag for this command is not active.");
+                    throw new InvalidFlagCommandException(cmd.RequiredFlag, _commandManager.Value.ActiveFlag);
                 }
             }
         }

@@ -7,12 +7,13 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
+using static DiscordRPC.User;
 
 namespace STOLON
 {
     public abstract class CommandFlag
     {
-
+        public virtual bool IsWeak => true;
     }
 
     [Dependency(ServiceLifetime.Singleton)]
@@ -71,37 +72,87 @@ namespace STOLON
             return false;
         }
 
-        public TFlag SetFlag<TFlag>() where TFlag : CommandFlag, new() => (TFlag)SetFlag(typeof(TFlag));
-        public object SetFlag(Type flagType)
+        /// <summary>
+        /// Determines whether the currently active flag can be replaced/cleared.
+        /// </summary>
+        private bool CanOverrideActiveFlag(Type[]? overridableFlagTypes)
         {
-            if (!flagType.IsAssignableTo<CommandFlag>()) throw new ArgumentException("Invalid flagtype.", nameof(flagType));
+            if (ActiveFlag is null || ActiveFlag.IsWeak)
+                return true;
 
-            return SetFlag((CommandFlag)Activator.CreateInstance(flagType)!);
+            Logging.Log($">active flag is strongly active, checking if it can be overridden.");
+
+            bool canOverride = false;
+            if (overridableFlagTypes is not null)
+                canOverride = overridableFlagTypes.Any(t => t == ActiveFlag.GetType());
+
+            if (canOverride)
+                Logging.Log($"<active flag match found, override allowed.");
+            else
+                Logging.Log($"<active flag match not found, override disallowed.");
+
+            return canOverride;
         }
 
-        public TFlag SetFlag<TFlag>(TFlag flag) where TFlag : CommandFlag
+        public bool TrySetFlag<TFlag>(TFlag flag, Type[]? overridableFlagTypes = null) where TFlag : CommandFlag
         {
+            Logging.Log($">setting flag of {flag.GetType()}.");
+
+            if (!CanOverrideActiveFlag(overridableFlagTypes))
+            {
+                Logging.Fail();
+                return false;
+            }
+
+            Logging.Success();
+
             ActiveFlag = flag;
-
-            return (TFlag)ActiveFlag;
+            return true;
         }
 
-        /// <summary>
-        /// Clears the currently active <see cref="CommandFlag"/>. (Sets <see cref="ActiveFlag"/> to <see langword="null"/>.)
-        /// </summary>
-        public void ClearFlag()
+        public TFlag SetFlag<TFlag>(TFlag flag, Type[]? overridableFlagTypes = null) where TFlag : CommandFlag
         {
+            if (!TrySetFlag(flag, overridableFlagTypes))
+                throw new FlagCommandException($"Cannot override flag of type '{ActiveFlag!.GetType()}'");
+
+            return (TFlag)ActiveFlag!;
+        }
+
+        public bool TryClearFlag(Type[]? overridableFlagTypes = null)
+        {
+            Logging.Log($">clearing active flag of type {ActiveFlag?.GetType().ToString() ?? StringHelpers.NULL_STRING}.");
+
+            if (!CanOverrideActiveFlag(overridableFlagTypes))
+            {
+                Logging.Fail();
+                return false;
+            }
+
+            Logging.Success();
+
             ActiveFlag = null;
+            return true;
         }
 
-        /// <summary>
-        /// Resets the currently active <see cref="CommandFlag"/>.
-        /// 
-        /// <code>SetFlag(ActiveFlag.GetType());</code>
-        /// </summary>
-        public void ResetFlag()
+        public void ClearFlag(Type[]? overridableFlagTypes = null)
         {
-            SetFlag(ActiveFlag.GetType());
+            if (!TryClearFlag(overridableFlagTypes))
+                throw new FlagCommandException($"Cannot clear flag of type '{ActiveFlag!.GetType()}'");
         }
+
+        //public void ForceClearFlag()
+        //{
+        //    Logging.Log($">force clearing active flag of type {ActiveFlag?.GetType().ToString() ?? StringHelpers.NULL_STRING}.");
+        //    ActiveFlag = null;
+        //    Logging.Success();
+        //}
+
+        //public TFlag ForceSetFlag<TFlag>(TFlag flag) where TFlag : CommandFlag
+        //{
+        //    Logging.Log($">force setting active flag of type {ActiveFlag?.GetType().ToString() ?? StringHelpers.NULL_STRING}.");
+        //    ActiveFlag = flag;
+        //    Logging.Success();
+        //    return (TFlag)ActiveFlag!;
+        //}
     }
 }

@@ -318,11 +318,15 @@ namespace STOLON
         {
             Status = WindowStatus.PendingClosed;
 
+            OnClose();
+
             foreach (Window childWindow in _childWindows)
             {
                 childWindow.Close();
             }
         }
+
+        protected virtual void OnClose() { }
 
         public void BindChildWindow(Window child)
         {
