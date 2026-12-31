@@ -11,7 +11,6 @@ namespace STOLON
         private readonly WindowDependencies _windowDeps;
         private readonly ITexture2DCollection _textures;
         private readonly IFont2DCollection _fonts;
-
         private readonly IInputManager _input;
         private readonly Kernel _kernel;
         private readonly DialogueManager _dialogueManager;
@@ -46,16 +45,16 @@ namespace STOLON
             _moveProviderRegistry = moveProviderRegistry;
         }
 
-        private Address GetAddress(string address)
+        private Address ResolveAddress(string address)
         {
             return _addresses.First(a => a.Id == address);
         }
 
-        private Entity GetEntity(string id, int index, Gamemode gamemode)
+        private Entity GetEntity(string id, int playerIndex, Gamemode gamemode)
         {
             MoveProvider moveProvider;
             EntityDefinition entityDefinition = _entityDefinitions.First(d => d.Id == id);
-            if (index == 0 || gamemode == Gamemode.PvP)
+            if (playerIndex == 0 || gamemode == Gamemode.PvP)
             {
                 moveProvider = new UserMoveProvider(_input, _kernel, _moveHandlerRegistry);
             }
@@ -67,22 +66,26 @@ namespace STOLON
             return entityDefinition.GetDefaultEntity(moveProvider);
         }
 
-        [KernelCommand("Set the target adress.", Id = "addr set", Aliases = ["sadr"])]
-        public void SetAddress([Option(Id = "addr"), AddressId] string addrId, [Option(Aliases = ["p1"]), EntityId] string? player1, [Option(Aliases = ["p2"]), EntityId] string? player2, [Option(Aliases = ["gm"])] Gamemode gamemode = Gamemode.PvCOM)
+        private void SetPlayers(InitAddressCommandFlag flag, string? player1, string? player2, Gamemode gamemode)
         {
-            InitAddressCommandFlag flag = _commandManager.SetFlag(new InitAddressCommandFlag(GetAddress(addrId)));
-
             if (player1 is not null)
-            {
                 flag.Player1 = GetEntity(player1, 0, gamemode);
-            }
             if (player2 is not null)
-            {
                 flag.Player2 = GetEntity(player2, 1, gamemode);
-            }
+        }
 
-            if (player1 is not null || player2 is not null)
-                _shell.WriteLine($"Set target to address '{addrId}' with {flag.Player1.Definition.Id ?? "NO_SELECT"} (player1) and {flag.Player2.Definition.Id ?? "NO_SELECT"} (player2).");
+        [KernelCommand("Sets the target address.", Id = "addr set", Aliases = ["sadr"])]
+        public void SetAddress(
+            [Option(Id = "addr"), AddressId] string addrId,
+            [Option(Aliases = ["p1"]), EntityId] string? player1,
+            [Option(Aliases = ["p2"]), EntityId] string? player2,
+            [Option(Aliases = ["gm"])] Gamemode gamemode = Gamemode.PvCOM)
+        {
+            InitAddressCommandFlag flag = _commandManager.SetFlag(new InitAddressCommandFlag(ResolveAddress(addrId)));
+            SetPlayers(flag, player1, player2, gamemode);
+
+            if (flag.Player1 is not null || flag.Player2 is not null)
+                _shell.WriteLine($"Set target to address '{addrId}' with {flag.Player1?.Definition.Id ?? "NO_SELECT"} (player1) and {flag.Player2?.Definition.Id ?? "NO_SELECT"} (player2).");
             else
                 _shell.WriteLine($"Set target to address '{addrId}'.");
         }
@@ -93,9 +96,10 @@ namespace STOLON
             _shell.WriteLine($"Active address: '{((InitAddressCommandFlag)_commandManager.ActiveFlag!).Address}'.");
         }
 
-        [KernelCommand("Add entities to the selection.", Id = "selc add", Aliases = ["selc"], RequiredFlag = typeof(InitAddressCommandFlag))]
+        [KernelCommand("Adds an entity to a player's selection.", Id = "selc add", Aliases = ["selc"], RequiredFlag = typeof(InitAddressCommandFlag))]
         public void AddToSelection(int playerIndex, [EntityId] string? id, Gamemode gamemode = Gamemode.PvCOM)
         {
+            int displayIndex = playerIndex;
             playerIndex--;
 
             InitAddressCommandFlag flag = (InitAddressCommandFlag)_commandManager.ActiveFlag!;
@@ -103,7 +107,6 @@ namespace STOLON
             if (id is null) // for the "selc" without ids "overload"
             {
                 _shell.WriteLine(flag.GetPlayer(playerIndex).ToString()!);
-
                 return;
             }
 
@@ -116,58 +119,85 @@ namespace STOLON
                 throw new CommandArgumentException(e.Message);
             }
 
-            _shell.WriteLine($"Added '{id}' to player {playerIndex}'s selection.");
+            _shell.WriteLine($"Added '{id}' to player {displayIndex}'s selection.");
         }
 
-        [KernelCommand("Removes entities from the selection.", Id = "selc rm", Aliases = ["dselc"], RequiredFlag = typeof(InitAddressCommandFlag))]
-        public void ClearPlayer([Option(Aliases = ["player", "p"])] int playerIndex)
+        [KernelCommand("Clears a player's selection, or removes an entity by id.", Id = "selc rm", Aliases = ["dselc"], RequiredFlag = typeof(InitAddressCommandFlag))]
+        public void ClearPlayer([Option(Aliases = ["t", "player", "p"])] string target)
         {
-            playerIndex--;
-
             InitAddressCommandFlag flag = (InitAddressCommandFlag)_commandManager.ActiveFlag!;
 
-            try
+            if (int.TryParse(target, out int playerNumber))
             {
-                flag.SetPlayer(playerIndex, null);
-            }
-            catch (ArgumentException e)
-            {
-                throw new CommandArgumentException(e.Message);
-            }
+                if (playerNumber < 1 || playerNumber > 2)
+                    throw new CommandArgumentException($"Player index must be 1 or 2 (got {playerNumber}).");
 
-            _shell.WriteLine($"Cleared player {playerIndex}'s selection.");
-        }
-
-        [KernelCommand("Initializes an address.", Id = "addr init", Aliases = ["stadr"])]
-        public void InitializeAddress([Option(Id = "addr"), AddressId] string? addrId, [Option(Aliases = ["p1"]), EntityId] string? player1, [Option(Aliases = ["p2"]), EntityId] string? player2, [Option(Aliases = ["gm"])] Gamemode gamemode = Gamemode.PvCOM)
-        {
-            if (_commandManager.ActiveFlag is not InitAddressCommandFlag flag)
-            {
-                if (addrId is null)
+                try
                 {
-                    throw new CommandArgumentException($"Missing argument {nameof(addrId)}."); // replace with helper method when I add them to AsitLib.
+                    flag.SetPlayer(playerNumber - 1, null);
+                }
+                catch (ArgumentException e)
+                {
+                    throw new CommandArgumentException(e.Message);
                 }
 
-                flag = _commandManager.SetFlag(new InitAddressCommandFlag(GetAddress(addrId)));
+                _shell.WriteLine($"Cleared player {playerNumber}'s selection.");
+                return;
             }
 
-            if (player1 is not null)
+            if (flag.Player1?.Definition.Id == target)
             {
-                flag.Player1 = GetEntity(player1, 0, gamemode);
+                flag.SetPlayer(0, null);
+                _shell.WriteLine($"Cleared '{target}' from player 1's selection.");
+                return;
             }
-            if (player2 is not null)
+
+            if (flag.Player2?.Definition.Id == target)
             {
-                flag.Player2 = GetEntity(player2, 1, gamemode);
+                flag.SetPlayer(1, null);
+                _shell.WriteLine($"Cleared '{target}' from player 2's selection.");
+                return;
             }
+
+            throw new CommandArgumentException($"'{target}' is neither a valid player index (1 or 2) nor an entity in the current selection.");
+        }
+
+        [KernelCommand("Initializes the active address and initializes a new address if none is active.", Id = "addr init", Aliases = ["stadr"])]
+        public void InitializeAddress(
+            [Option(Id = "addr"), AddressId] string? addrId = null,
+            [Option(Aliases = ["p1"]), EntityId] string? player1 = null,
+            [Option(Aliases = ["p2"]), EntityId] string? player2 = null,
+            [Option(Aliases = ["gm"])] Gamemode gamemode = Gamemode.PvCOM)
+        {
+            InitAddressCommandFlag flag = GetOrCreateActiveAddress(addrId, player1, player2, gamemode);
 
             if (flag.Player1 is null || flag.Player2 is null)
-            {
                 throw new CommandException("Cannot initialize address without both players set.");
-            }
 
             _shell.WriteWindow(new BoardWindow(_windowDeps, _shell, _commandManager, _moveHandlerRegistry, _dialogueManager, flag.Address, flag.Player1, flag.Player2));
 
             _shell.WriteLine($"Initialized address '{flag.Address}' with {flag.Player1.Definition.Id ?? "NO_SELECT"} (player1) and {flag.Player2.Definition.Id ?? "NO_SELECT"} (player2).");
+        }
+
+        private InitAddressCommandFlag GetOrCreateActiveAddress(string? addrId, string? player1, string? player2, Gamemode gamemode)
+        {
+            if (_commandManager.ActiveFlag is InitAddressCommandFlag existing)
+            {
+                if (addrId is not null && addrId != existing.Address.Id)
+                    throw new CommandArgumentException($"An address is already active ('{existing.Address}'). Use 'addr set {addrId}' to switch, or clear the active address first.");
+
+                SetPlayers(existing, player1, player2, gamemode);
+                return existing;
+            }
+
+            if (addrId is null)
+                throw new CommandArgumentException($"Missing argument {nameof(addrId)}. No active address is set.");
+            if (player1 is null || player2 is null)
+                throw new CommandArgumentException("No active address is set."); // both --p1 and --p2 must be provided to initialize one
+
+            InitAddressCommandFlag created = _commandManager.SetFlag(new InitAddressCommandFlag(ResolveAddress(addrId)));
+            SetPlayers(created, player1, player2, gamemode);
+            return created;
         }
     }
 }
