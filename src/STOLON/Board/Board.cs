@@ -178,18 +178,19 @@ namespace STOLON
                     {
                         if (tile.HasAttribute(TileAttributes.GravUp))
                         {
-                            drawingContext.Draw(_textures.GetReference("att-GravUp"), tileWorldPos + new Vector2(10, TileSize - 10 - 8), scale: Camera.AntiScale);
+                            drawingContext.Draw(_textures.GetReference("attr_grav_up"), tileWorldPos + new Vector2(10, TileSize - 10 - 8), scale: Camera.AntiScale);
                         }
                         if (tile.HasAttribute(TileAttributes.Disabled))
                         {
-                            drawingContext.Draw(_textures.GetReference("att-Disabled"), tileWorldPos + new Vector2(10, TileSize - 10 - 8), scale: Camera.AntiScale);
-                        }
-                        if (tile.HasAttribute(TileAttributes.Unusable))
-                        {
-                            drawingContext.Draw(_textures.GetReference("attr_unusable"), tileWorldPos);
+                            drawingContext.Draw(_textures.GetReference("attr_disabled"), tileWorldPos + new Vector2(10, TileSize - 10 - 8), scale: Camera.AntiScale);
                         }
 
                         drawingContext.DrawString(_fonts.Medium, Board.GetCoordsFromPoint(new Point(x, y)), tileWorldPos + new Vector2(10, 10), scale: Camera.AntiScale * (1f + _hoverProgress[x, y]));
+                    }
+
+                    if (tile.HasAttribute(TileAttributes.Unusable))
+                    {
+                        drawingContext.Draw(_textures.GetReference("attr_unusable-96"), tileWorldPos);
                     }
 
                     if (isWinCheckHoverTarget)
