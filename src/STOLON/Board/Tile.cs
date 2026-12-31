@@ -31,8 +31,8 @@ namespace STOLON
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int GetOccupiedByPlayerIndex()
         {
-            if (HasAttribute(TileAttributes.Player0Occupied)) return 0;
-            if (HasAttribute(TileAttributes.Player1Occupied)) return 1;
+            if (HasAttribute(TileAttributes.Player1Occupied)) return 0;
+            if (HasAttribute(TileAttributes.Player2Occupied)) return 1;
             return -1;
         }
 

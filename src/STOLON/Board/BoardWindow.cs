@@ -424,10 +424,10 @@ namespace STOLON
 
             if (_input.Keyboard.IsClicked(Keys.OemCloseBrackets))
             {
-                _board.State.AddAttributes(new Point(0, 0), TileAttributes.Player1Occupied | TileAttributes.Solid);
-                _board.State.AddAttributes(new Point(1, 0), TileAttributes.Player1Occupied | TileAttributes.Solid);
-                _board.State.AddAttributes(new Point(2, 0), TileAttributes.Player1Occupied | TileAttributes.Solid);
-                _board.State.AddAttributes(new Point(3, 0), TileAttributes.Player1Occupied | TileAttributes.Solid);
+                _board.State.AddAttributes(new Point(0, 0), TileAttributes.Player2Occupied | TileAttributes.Solid);
+                _board.State.AddAttributes(new Point(1, 0), TileAttributes.Player2Occupied | TileAttributes.Solid);
+                _board.State.AddAttributes(new Point(2, 0), TileAttributes.Player2Occupied | TileAttributes.Solid);
+                _board.State.AddAttributes(new Point(3, 0), TileAttributes.Player2Occupied | TileAttributes.Solid);
 
 
                 // Console.WriteLine(_board.State.HasImmediateWin(_board.State.CurrentEntity, _moveHandlerRegistry));

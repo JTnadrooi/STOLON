@@ -15,8 +15,6 @@
         private long _lastPlayEndMs = long.MinValue / 2;
         private long _lastPlayDurationMs;
 
-
-
         public const int BaseGapMs = 2000;
 
         public string? LastPlayedChainId { get; private set; }
