@@ -215,7 +215,7 @@ namespace STOLON
             }
         }
 
-        private readonly IRichLogger _logger;
+
         private readonly ITexture2DCollection _textures;
         private readonly IInputManager _input;
         private readonly CommandManager _commandManager;
@@ -287,9 +287,8 @@ namespace STOLON
         private const string InputLinePrefix = "> ";
         private const bool AllowCursorSelect = false;
 
-        public TextShellRegion(Shell shell, CommandManager commandManager, IRichLogger logger, Font2D font, IInputManager input, ITexture2DCollection textures) : base(shell)
+        public TextShellRegion(Shell shell, CommandManager commandManager, Font2D font, IInputManager input, ITexture2DCollection textures) : base(shell)
         {
-            _logger = logger;
             _input = input;
             _textures = textures;
             _commandManager = commandManager;
@@ -432,7 +431,7 @@ namespace STOLON
 
             if (_input.Mouse.IsOn<Shell>() && _input.Mouse.IsPressed(MouseButton.Left))
             {
-                if (AllowCursorSelect)
+                if (AllowCursorSelect) // temp disabled as function is not quite done
                 {
                     if (mouseTextPos is not null && _lastClickCursor is not null)
                         _cursorSelection = TextPosition.GetRange(mouseTextPos.Value, _lastClickCursor.Value);

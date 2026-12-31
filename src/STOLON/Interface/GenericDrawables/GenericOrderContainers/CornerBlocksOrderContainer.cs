@@ -24,7 +24,7 @@
             Rectangle bounds = new Rectangle((int)pos.X, (int)pos.Y, ButtonSize, ButtonSize);
 
             isHovered = bounds.Contains(_input.Mouse.GetTransformedMousePosition(Transform));
-            if (isHovered) Console.WriteLine("AAA");
+            //if (isHovered) Console.WriteLine("AAA");
             return new UIElementDrawData(element, element.Text, element.Font, element.Type, pos, bounds, false);
         }
     }

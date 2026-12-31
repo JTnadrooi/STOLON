@@ -3,15 +3,14 @@
     public class ShellScene : Scene
     {
         private readonly ITexture2DCollection _textures;
-        private readonly IRichLogger _logger;
+
         private readonly Shell _shell;
         private readonly IInputManager _input;
 
         private const int DivLength = 96;
 
-        public ShellScene(IRichLogger logger, ITexture2DCollection textures, Shell shell, IInputManager input) : base("shell")
+        public ShellScene(ITexture2DCollection textures, Shell shell, IInputManager input) : base("shell")
         {
-            _logger = logger;
             _textures = textures;
             _shell = shell;
             _input = input;

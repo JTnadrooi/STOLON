@@ -204,7 +204,7 @@ namespace STOLON
 
         private readonly IFont2DCollection _fonts;
         private readonly IInputManager _input;
-        private readonly ILogger _logger;
+
         private readonly Address _address;
         private readonly Shell _shell;
         private readonly CommandManager _commandManager;
@@ -237,17 +237,14 @@ namespace STOLON
 
         public BoardWindow(
             WindowDependencies deps,
-            ILogger logger,
             Shell shell,
             CommandManager commandManager,
             MoveHandlerRegistry moveHandlerRegistry,
             DialogueManager dialogueManager,
-            //Textframe textframe,
             Address address, Entity player1, Entity player2) : base(deps, InitialSizeX, InitialSizeY)
         {
             _fonts = deps.Fonts;
             _input = deps.Input;
-            _logger = logger;
             _commandManager = commandManager;
             _moveHandlerRegistry = moveHandlerRegistry;
             _dialogueManager = dialogueManager;
@@ -336,7 +333,13 @@ namespace STOLON
             {
                 if (_selectAction is null && userProvider.TryGetMoveCommand(Board.State, out string? command))
                 {
+                    Entity otherEntity = _board.State.OtherEntity;
                     _shell.Command(command);
+
+                    if (otherEntity.MoveProvider is not UserMoveProvider)
+                    {
+                        Logging.Log($">starting wait for move by entity controlled by {otherEntity.MoveProvider}.");
+                    }
                 }
             }
             else if (!_comWinFound)
@@ -344,6 +347,8 @@ namespace STOLON
                 int moveCount = currentEntity.GetAvailableMoves(Board.State, _moveBuffer);
                 if (currentEntity.MoveProvider.TryGetMove(Board.State, _moveBuffer.AsSpan(0, moveCount), out MoveProviderGetMoveResult? result))
                 {
+                    Logging.Log($"<entity controlled by {currentEntity.MoveProvider} picked move: {result.PickedMove}");
+
                     Point? possibleWinOrigin = Board.State.Apply(_moveHandlerRegistry, result.PickedMove, currentEntity);
                     DialoguePool? dialoguePool = result.EvaluatedMoveDatas is null ? null : currentEntity.Definition.GetDialoguePoolOnEvaluate(new GetDialoguePoolOnEvaluateContext(currentEntity, result.EvaluatedMoveDatas));
                     Array.Clear(_moveBuffer);
@@ -352,6 +357,10 @@ namespace STOLON
                     {
                         Console.WriteLine("speaking");
                         _dialogueManager.Speak(dialoguePool);
+                    }
+                    if (currentEntity == _board.State.CurrentEntity)
+                    {
+                        Logging.Log($">starting wait for futher moves by entity controlled by {currentEntity.MoveProvider}.");
                     }
 
                     if (currentEntity.HasWon(_board.State, possibleWinOrigin))
@@ -413,16 +422,16 @@ namespace STOLON
 
             // temp
 
-            //if (_input.Keyboard.IsClicked(Keys.OemCloseBrackets))
-            //{
-            //    _board.State.AddAttributes(new Point(0, 0), TileAttributes.Player1Occupied | TileAttributes.Solid);
-            //    _board.State.AddAttributes(new Point(1, 0), TileAttributes.Player1Occupied | TileAttributes.Solid);
-            //    _board.State.AddAttributes(new Point(2, 0), TileAttributes.Player1Occupied | TileAttributes.Solid);
-            //    _board.State.AddAttributes(new Point(3, 0), TileAttributes.Player1Occupied | TileAttributes.Solid);
+            if (_input.Keyboard.IsClicked(Keys.OemCloseBrackets))
+            {
+                _board.State.AddAttributes(new Point(0, 0), TileAttributes.Player1Occupied | TileAttributes.Solid);
+                _board.State.AddAttributes(new Point(1, 0), TileAttributes.Player1Occupied | TileAttributes.Solid);
+                _board.State.AddAttributes(new Point(2, 0), TileAttributes.Player1Occupied | TileAttributes.Solid);
+                _board.State.AddAttributes(new Point(3, 0), TileAttributes.Player1Occupied | TileAttributes.Solid);
 
 
-            //    // Console.WriteLine(_board.State.HasImmediateWin(_board.State.CurrentEntity, _moveHandlerRegistry));
-            //}
+                // Console.WriteLine(_board.State.HasImmediateWin(_board.State.CurrentEntity, _moveHandlerRegistry));
+            }
         }
 
         public PlayerWindow GetPlayerWindow(Entity player)
@@ -434,20 +443,20 @@ namespace STOLON
         {
             Entity winner = _board.State.GetPlayer(winnerIndex);
 
-            _logger.Log(">requisting boardgame end sequence.");
-            _logger.Log($"winner: {winner}, winnerIndex: {winnerIndex}");
+            Logging.Log(">requisting boardgame end sequence.");
+            Logging.Log($"winner: {winner}, winnerIndex: {winnerIndex}");
 
             // do board animation
             _pendingEnd = true;
             if (origin is null) // todo: add animation when winning using a non-grav move
             {
                 _winningFlashTiles = Array.Empty<Point>();
-                _logger.Log("request end sequence planned with no flash tiles.");
+                Logging.Log("request end sequence planned with no flash tiles.");
             }
             else
             {
                 _winningFlashTiles = _board.State.GetMatchingTiles(winner.GetSearchTargets(_board.State), origin.Value, winnerIndex);
-                _logger.Log("request end sequence planned with flash tiles matching searchtarget.");
+                Logging.Log("request end sequence planned with flash tiles matching searchtarget.");
             }
 
             _winnerIndex = winnerIndex;
@@ -457,11 +466,11 @@ namespace STOLON
             //if (_board.State.Player1.MoveProvider is not UserMoveProvider) comEntity = _board.State.Player1;
             //else if (_board.State.Player2.MoveProvider is not UserMoveProvider) comEntity = _board.State.Player2;
 
-            _logger.Log(">requesting ending dialogue for winner.");
+            Logging.Log(">requesting ending dialogue for winner.");
             DialoguePool? dialoguePool = winner.Definition.GetDialoguePoolOnTerminalState(new GetDialoguePoolOnTerminalStateContext(winner, _board.State, winner));
             if (dialoguePool is not null)
             {
-                _logger.Log("<found, speaking...");
+                Logging.Log("<found, speaking.");
                 _dialogueManager.Speak(dialoguePool);
             }
         }

@@ -10,7 +10,6 @@ namespace STOLON
     [Dependency(ServiceLifetime.Singleton)]
     public sealed class STOLON : Game
     {
-        private readonly IRichLogger _logger;
         private readonly IInputManager _input;
         private readonly ITaskHeap _tasks;
         private readonly IConfiguration _config;
@@ -33,7 +32,7 @@ namespace STOLON
         private int _screenResModifier;
         private Point _oldWindowSize;
 
-        public STOLON(IRichLogger logger,
+        public STOLON(
             IInputManager input,
             ITaskHeap tasks,
             IConfiguration config,
@@ -138,7 +137,7 @@ namespace STOLON
 
         protected override void LoadContent()
         {
-            _logger.Log(">[s]loading stolon content");
+            Logging.Log(">[s]loading stolon content");
 
             int loadCount = 0;
             foreach (IResourceCollection resourceCollection in _resourceCollections.Value)
@@ -153,11 +152,11 @@ namespace STOLON
             _topFoliage = new Foliage(_foliageEngine.Value, Line.CreateHorizontal(0, STOLON.VWidth, STOLON.VHeight), maxReachFunction: f => (int)(f * STOLON.VHeight + 20), drawCorners: true);
 
             bool silenceConsole = !_config.GetBool("debug.log.enable");
-            if (silenceConsole) _logger.Log("console will be silenced.");
-            _logger.Silent = silenceConsole;
+            if (silenceConsole) Logging.Log("console will be silenced.");
+            Logging.Silent = silenceConsole;
 
             base.LoadContent();
-            _logger.Success();
+            Logging.Success();
         }
 
         protected override void UnloadContent()

@@ -91,9 +91,11 @@ namespace STOLON
 
         public override bool TryGetMove(BoardState state, ReadOnlySpan<MoveData> availableMoves, [NotNullWhen(true)] out MoveProviderGetMoveResult? result)
         {
-            if (availableMoves.IsEmpty) throw new Exception();
+
+            if (availableMoves.IsEmpty) throw new InvalidOperationException("Cannot pick move from none.");
             if (availableMoves.Length == 1)
             {
+                Logging.Log($"com move provider returning only available move '{availableMoves[0]}'.");
                 result = new MoveProviderGetMoveResult(availableMoves[0]);
                 return true;
             }
@@ -104,6 +106,9 @@ namespace STOLON
                 MoveData[] movesSnapshot = availableMoves.ToArray();
 
                 _pendingComputeTaskStopwatch = Stopwatch.StartNew();
+                Logging.Log($">starting negamax tree search.");
+                Logging.Log($"{availableMoves.Length} moves available (pre-normalization and deduplication).");
+                Logging.Log($"searching with depth {_depth}.");
                 _pendingComputeTask = Task.Run(() =>
                 {
                     MoveData[] uniqueMoves = movesSnapshot
@@ -148,7 +153,8 @@ namespace STOLON
             if (_pendingComputeTask.IsCompleted)
             {
                 EvaluatedMoveData[] moveScores = _pendingComputeTask.GetAwaiter().GetResult();
-                Console.WriteLine($"move calc complete, took {_pendingComputeTaskStopwatch.ElapsedMilliseconds}ms");
+                Logging.Log($"<tree search complete, took {_pendingComputeTaskStopwatch.ElapsedMilliseconds}ms.");
+                Logging.Log($">deep-evaluating moves.");
                 EvaluatedMoveData[] evaluatedMoveScores = moveScores.Select(evaluatedMove =>
                     new EvaluatedMoveData(
                         evaluatedMove.Move,
@@ -158,11 +164,16 @@ namespace STOLON
                         DeepEvaluate(evaluatedMove)
                     )
                 ).ToArray();
+                Logging.Success();
+                Logging.Log($">listing deep-evaluated moves.");
 
-                foreach (var ms in evaluatedMoveScores)
+                for (int i = 0; i < evaluatedMoveScores.Length; i++)
                 {
-                    //Console.WriteLine(ms.Move.ToString(_moveHandlerRegistry) + " " + ms.Score);
+                    EvaluatedMoveData evaluatedMoveData = evaluatedMoveScores[i];
+                    Logging.Log($"{i}. {evaluatedMoveData}");
                 }
+
+                Logging.Log($"<finished.");
 
                 result = new MoveProviderGetMoveResult(EvaluatedMoveData.PickHighestMoveWithScore(evaluatedMoveScores).Move, evaluatedMoveScores);
 

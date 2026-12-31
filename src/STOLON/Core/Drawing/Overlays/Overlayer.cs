@@ -8,40 +8,39 @@ namespace STOLON
         private Dictionary<string, IOverlay> _overlayDict;
         private List<string> _initialized;
 
-        private readonly IRichLogger _logger;
+
         private readonly IEnumerable<IOverlay> _overlays;
 
-        public OverlayManager(IRichLogger logger, IEnumerable<IOverlay> overlays)
+        public OverlayManager(IEnumerable<IOverlay> overlays)
         {
-            _logger = logger;
             _overlays = overlays;
 
             _overlayDict = new Dictionary<string, IOverlay>();
             _initialized = new List<string>();
 
-            _logger.Log(">searching for overlays");
+            Logging.Log(">searching for overlays");
             foreach (IOverlay overlay in overlays)
             {
-                _logger.Log($"found overlay with id '{overlay.Id}\".");
+                Logging.Log($"found overlay with id '{overlay.Id}\".");
                 AddOverlay(overlay);
             }
-            _logger.Success();
+            Logging.Success();
         }
 
         public void AddOverlay<TOverlay>() where TOverlay : IOverlay, new() => AddOverlay(new TOverlay());
         public void AddOverlay(IOverlay overlay)
         {
-            _logger.Log(">adding overlay of id " + overlay.Id + ".");
+            Logging.Log(">adding overlay of id " + overlay.Id + ".");
             _overlayDict.Add(overlay.Id, overlay);
-            _logger.Success();
+            Logging.Success();
         }
 
         public void RemoveOverlay(string overlayId)
         {
-            _logger.Log(">removing overlay of id " + overlayId + ".");
+            Logging.Log(">removing overlay of id " + overlayId + ".");
             Deactivate(overlayId);
             _overlayDict.Remove(overlayId);
-            _logger.Success();
+            Logging.Success();
         }
 
         public void Activate(string overlayId, params object?[] args)
@@ -49,10 +48,10 @@ namespace STOLON
 
             if (!_initialized.Contains(overlayId))
             {
-                _logger.Log(">[s]activating overlay of id " + overlayId + ".");
+                Logging.Log(">[s]activating overlay of id " + overlayId + ".");
                 _overlayDict[overlayId].Initialize(this, args);
                 _initialized.Add(overlayId);
-                _logger.Success();
+                Logging.Success();
             }
         }
 
@@ -66,9 +65,9 @@ namespace STOLON
         {
             if (_initialized.Contains(overlayId))
             {
-                _logger.Log(">deactivating overlay of id " + overlayId + ".");
+                Logging.Log(">deactivating overlay of id " + overlayId + ".");
                 _overlayDict[overlayId].Reset();
-                _logger.Success();
+                Logging.Success();
             }
             _initialized.Remove(overlayId);
         }
@@ -82,9 +81,9 @@ namespace STOLON
                 overlay.Update(elapsedMilliseconds);
                 if (overlay.IsFinished)
                 {
-                    _logger.Log(">deactivating and resetting ended overlay of id " + overlay.Id + ".");
+                    Logging.Log(">deactivating and resetting ended overlay of id " + overlay.Id + ".");
                     Deactivate(overlay.Id);
-                    _logger.Success();
+                    Logging.Success();
                 }
             }
         }

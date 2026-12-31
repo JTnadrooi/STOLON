@@ -4,7 +4,7 @@ namespace STOLON
     [Dependency(ServiceLifetime.Transient)]
     public class Texture2DResourceLoader : SequentialResourceLoader<Texture2D>
     {
-        public Texture2DResourceLoader(IRichLogger logger) : base(logger)
+        public Texture2DResourceLoader() : base()
         {
         }
 

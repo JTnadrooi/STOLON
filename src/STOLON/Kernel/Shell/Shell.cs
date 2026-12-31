@@ -222,7 +222,7 @@ namespace STOLON
     [Dependency(ServiceLifetime.Singleton)]
     public sealed class Shell : IComponent
     {
-        private readonly IRichLogger _logger;
+
         private readonly IFont2DCollection _fonts;
         private readonly ITexture2DCollection _textures;
         private readonly IInputManager _input;
@@ -262,7 +262,7 @@ namespace STOLON
         public const int RegionClearance = 5;
         public const int CursorHeight = 8; // size of cursor texture, cursor in texture is one pixel shorter
 
-        public Shell(IRichLogger logger,
+        public Shell(
             ITexture2DCollection textures,
             IFont2DCollection fonts,
             IInputManager input,
@@ -272,7 +272,6 @@ namespace STOLON
             EntityDefinition[] entityDefinitions,
             Address[] addresses)
         {
-            _logger = logger;
             _fonts = fonts;
             _input = input;
             _textures = textures;
@@ -315,7 +314,7 @@ namespace STOLON
         }
 
         private TextShellRegion EnsureLastRegionIsTextRegion()
-            => EnsureLastRegionIs<TextShellRegion>(() => new TextShellRegion(this, _commandManager, _logger, Font, _input, _textures));
+            => EnsureLastRegionIs<TextShellRegion>(() => new TextShellRegion(this, _commandManager, Font, _input, _textures));
 
         private TRegion EnsureLastRegionIs<TRegion>(Func<TRegion> regionFactory) where TRegion : TextShellRegion
         {

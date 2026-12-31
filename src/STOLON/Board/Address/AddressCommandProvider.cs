@@ -11,7 +11,7 @@ namespace STOLON
         private readonly WindowDependencies _windowDeps;
         private readonly ITexture2DCollection _textures;
         private readonly IFont2DCollection _fonts;
-        private readonly ILogger _logger;
+
         private readonly IInputManager _input;
         private readonly Kernel _kernel;
         private readonly DialogueManager _dialogueManager;
@@ -22,7 +22,6 @@ namespace STOLON
             WindowDependencies windowDeps,
             ITexture2DCollection textures,
             IFont2DCollection fonts,
-            ILogger logger,
             IInputManager input,
             CommandManager commandManager,
             Shell shell,
@@ -40,7 +39,6 @@ namespace STOLON
             _windowDeps = windowDeps;
             _textures = textures;
             _fonts = fonts;
-            _logger = logger;
             _input = input;
             _kernel = kernel;
             _dialogueManager = dialogueManager;
@@ -60,7 +58,6 @@ namespace STOLON
             if (index == 0 || gamemode == Gamemode.PvP)
             {
                 moveProvider = new UserMoveProvider(_input, _kernel, _moveHandlerRegistry);
-                Console.WriteLine("A");
             }
             else
             {
@@ -74,8 +71,6 @@ namespace STOLON
         public void SetAddress([Option(Id = "addr"), AddressId] string addrId, [Option(Aliases = ["p1"]), EntityId] string? player1, [Option(Aliases = ["p2"]), EntityId] string? player2, [Option(Aliases = ["gm"])] Gamemode gamemode = Gamemode.PvCOM)
         {
             InitAddressCommandFlag flag = _commandManager.SetFlag(new InitAddressCommandFlag(GetAddress(addrId)));
-
-            Console.WriteLine(gamemode);
 
             if (player1 is not null)
             {
@@ -170,7 +165,7 @@ namespace STOLON
                 throw new CommandException("Cannot initialize address without both players set.");
             }
 
-            _shell.WriteWindow(new BoardWindow(_windowDeps, _logger, _shell, _commandManager, _moveHandlerRegistry, _dialogueManager, flag.Address, flag.Player1, flag.Player2));
+            _shell.WriteWindow(new BoardWindow(_windowDeps, _shell, _commandManager, _moveHandlerRegistry, _dialogueManager, flag.Address, flag.Player1, flag.Player2));
 
             _shell.WriteLine($"Initialized address '{flag.Address}' with {flag.Player1.Definition.Id ?? "NO_SELECT"} (player1) and {flag.Player2.Definition.Id ?? "NO_SELECT"} (player2).");
         }

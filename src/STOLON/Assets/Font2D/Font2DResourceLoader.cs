@@ -5,7 +5,7 @@ namespace STOLON
     [Dependency(ServiceLifetime.Transient)]
     public class Font2DResourceLoader : SequentialResourceLoader<Font2D>
     {
-        public Font2DResourceLoader(IRichLogger logger) : base(logger)
+        public Font2DResourceLoader() : base()
         {
         }
 

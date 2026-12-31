@@ -4,7 +4,7 @@ namespace STOLON
     [Dependency(ServiceLifetime.Transient)]
     public class CachedAudioResourceLoader : SequentialResourceLoader<CachedAudio>
     {
-        public CachedAudioResourceLoader(IRichLogger logger) : base(logger)
+        public CachedAudioResourceLoader() : base()
         {
         }
 

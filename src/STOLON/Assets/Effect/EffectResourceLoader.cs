@@ -4,7 +4,7 @@ namespace STOLON
     [Dependency(ServiceLifetime.Transient)]
     public class EffectResourceLoader : SequentialResourceLoader<Effect>
     {
-        public EffectResourceLoader(IRichLogger logger) : base(logger)
+        public EffectResourceLoader() : base()
         {
         }
 

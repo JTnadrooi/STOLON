@@ -6,7 +6,6 @@
     [Dependency(ServiceLifetime.Singleton)]
     public class Environment : IComponent
     {
-        private readonly IRichLogger _logger;
         private readonly IAudioEngine _audioEngine;
         private readonly ISceneManager _sceneManager;
         private readonly IOverlayManager _overlayManager;
@@ -14,10 +13,7 @@
         private readonly Kernel _kernel;
         private readonly DialogueManager _dialogueManager;
 
-        public string SymbolNotation => "Ev";
-        public string Name => "Environment";
-
-        public Environment(IRichLogger logger,
+        public Environment(
             IAudioEngine audioEngine,
             ISceneManager sceneManager,
             IOverlayManager overlayManager,
@@ -25,7 +21,6 @@
             DialogueManager dialogueManager,
             IEnumerable<EntityDefinition> entities)
         {
-            _logger = logger;
             _audioEngine = audioEngine;
             _sceneManager = sceneManager;
             _overlayManager = overlayManager;
@@ -37,14 +32,14 @@
 
         public void Initialize()
         {
-            _logger.Log(">[s]initialising environment");
+            Logging.Log(">[s]initialising environment");
             _sceneManager.ChangeScene<ShellScene>();
 
             //StolonGame.Instance.AudioEngine.SetPlayList(new Playlist(
             //    "debug1",
             //    "debug2"
             //));
-            _logger.Success();
+            Logging.Success();
         }
 
         public void Update(int elapsedMilliseconds)

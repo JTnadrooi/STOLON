@@ -49,7 +49,7 @@
         /// </summary>
         public DialogueChain? Pick(DialogueManager dialogueManager)
         {
-            Console.WriteLine($"picking dailoguechain from dialoguepool with id '{Id}'...");
+            Logging.Log($">picking dailoguechain from dialoguepool with id '{Id}'.");
 
             List<Entry> eligible = new List<Entry>();
             foreach (Entry e in _entries)
@@ -58,7 +58,7 @@
 
             if (eligible.Count == 0)
             {
-                Console.WriteLine($"found no eligible entries.");
+                Logging.Log($"<found no eligible entries.");
                 return null;
             }
 
@@ -70,7 +70,7 @@
                     eligible = withoutLast;
             }
 
-            Console.WriteLine($"found {eligible.Count} entries.");
+            Logging.Log($"<found {eligible.Count} entries.");
             return Random.Shared.PickWeightedFrom(eligible.Select(e => (e.Weight, e.Chain)));
         }
     }

@@ -41,7 +41,7 @@ namespace STOLON
             }
         }
 
-        private readonly IRichLogger _logger;
+
         private readonly IConfiguration _config;
         private readonly IFont2DCollection _fonts;
         private readonly ITexture2DCollection _textures;
@@ -195,21 +195,19 @@ namespace STOLON
         public const int PostDrawBufferSize = 32;
 
         public DrawingContext(
-            IRichLogger logger,
             IConfiguration config,
             IFont2DCollection fonts,
             ITexture2DCollection textures,
             IInputManager input,
             IEnumerable<Shader> shaders)
         {
-            _logger = logger;
             _config = config;
             _fonts = fonts;
             _textures = textures;
             _shaders = shaders;
             _input = input;
 
-            _logger.Log(">[s]initialising drawing context");
+            Logging.Log(">[s]initialising drawing context");
 
             SpriteBatch = new SpriteBatch(STOLON.Instance.GraphicsDevice);
 
@@ -229,13 +227,13 @@ namespace STOLON
 
             _roundedBorder = new Border(_textures["UI\\rounded-border"], 1, 1, 1, 1);
 
-            _logger.Log(">searching for effects");
+            Logging.Log(">searching for effects");
             foreach (Shader shader in _shaders)
             {
-                _logger.Log($"found effect with name '{shader.Effect.Name}'.");
+                Logging.Log($"found effect with name '{shader.Effect.Name}'.");
                 _shaderDict.Add(shader.Effect.Name, shader);
             }
-            _logger.Success();
+            Logging.Success();
 
             _ditherAtlas = Texture2DAtlas.Create("dither_tile", _textures["UI\\dither_sheet-128"], DitherTextureSize, DitherTextureSize);
 
@@ -245,7 +243,7 @@ namespace STOLON
 
             SetDrawingParameters(); // just sets defaults, doesnt do anything with the spritebatch if its not started yet. (it isn't right now)
 
-            _logger.Success();
+            Logging.Success();
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -400,7 +398,7 @@ namespace STOLON
 
             Scale = newRes.X / (float)STOLON.VWidth;
 
-            _logger.Log($"updated fx pipeline res with new scale '{Scale}'");
+            Logging.Log($"updated fx pipeline res with new scale '{Scale}'");
         }
 
         public void RegisterDraw<TElement>(TElement element, Rectangle hitbox, in Matrix transform) where TElement : class, IDrawable
@@ -455,11 +453,11 @@ namespace STOLON
         {
             if (!_shaderDict[name].IsEnabled)
             {
-                _logger.Log($"effect '{name}' already disabled.");
+                Logging.Log($"effect '{name}' already disabled.");
                 return;
             }
             _shaderDict[name].IsEnabled = false;
-            _logger.Log($"disabled effect with name '{name}'.");
+            Logging.Log($"disabled effect with name '{name}'.");
         }
 
         public bool IsEnabled(string name) => _shaderDict[name].IsEnabled;
@@ -468,11 +466,11 @@ namespace STOLON
         {
             if (_shaderDict[name].IsEnabled)
             {
-                _logger.Log($"effect '{name}' already enabled.");
+                Logging.Log($"effect '{name}' already enabled.");
                 return;
             }
             _shaderDict[name].IsEnabled = true;
-            _logger.Log($"enabled effect with name '{name}'.");
+            Logging.Log($"enabled effect with name '{name}'.");
         }
 
         #region SCREENSHOT
@@ -480,28 +478,28 @@ namespace STOLON
         public void Screenshot(bool isVirtual)
         {
             _screenshotPendingArgs = new PendingScreenshotArgs(isVirtual);
-            _logger.Log("screenshot request submitted.");
+            Logging.Log("screenshot request submitted.");
         }
 
         private string ScreenshotFrom(RenderTarget2D src)
         {
-            _logger.Log(">attempting screenshot.");
+            Logging.Log(">attempting screenshot.");
 
             STOLON.Instance.GraphicsDevice.SetRenderTarget(null);
 
             Directory.CreateDirectory("Screenshots");
 
-            _logger.Log(">getting screenshot file index.");
+            Logging.Log(">getting screenshot file index.");
 
             int screenshotIndex = 0;
             while (File.Exists($"Screenshots\\sl_screenshot{screenshotIndex}.png") || File.Exists($"Screenshots\\sl_screenshot{screenshotIndex}({src.Height}).png"))
                 screenshotIndex++;
 
-            _logger.Log("<found available with id: " + screenshotIndex);
+            Logging.Log("<found available with id: " + screenshotIndex);
 
             string path = $"Screenshots\\sl_screenshot{screenshotIndex}({src.Height}).png";
 
-            _logger.Log(">reading and flipping screentexture data.");
+            Logging.Log(">reading and flipping screentexture data.");
             Color[] data = new Color[src.Width * src.Height];
             src.GetData(data);
 
@@ -519,13 +517,13 @@ namespace STOLON
             Texture2D screenshot = new Texture2D(STOLON.Instance.GraphicsDevice, src.Width, src.Height);
             screenshot.SetData(data);
 
-            _logger.Success();
+            Logging.Success();
 
-            _logger.Log(">saving screentexture to file.");
+            Logging.Log(">saving screentexture to file.");
             using (FileStream stream = File.Create(path)) screenshot.SaveAsPng(stream, src.Width, src.Height);
-            _logger.Success();
+            Logging.Success();
 
-            _logger.Success();
+            Logging.Success();
             return path;
         }
 

@@ -15,16 +15,15 @@
         private long _lastPlayEndMs = long.MinValue / 2;
         private long _lastPlayDurationMs;
 
-        private readonly IRichLogger _logger;
+
 
         public const int BaseGapMs = 2000;
 
         public string? LastPlayedChainId { get; private set; }
 
-        public DialogueManager(IRichLogger logger, ITexture2DCollection textures, IFont2DCollection fonts, IInputManager input)
+        public DialogueManager(ITexture2DCollection textures, IFont2DCollection fonts, IInputManager input)
         {
-            _logger = logger;
-            _textframe = new Textframe(logger, fonts, input);
+            _textframe = new Textframe(fonts, input);
         }
 
         public void Update(int elapsedMilliseconds)
@@ -52,7 +51,7 @@
 
         public void Commit(DialogueChain chain)
         {
-            Console.WriteLine($"dialogue committing to chain: {chain}.");
+            Logging.Log($"dialogue committing to chain: {chain}.");
 
             long durationMs = (long)chain.EstimatedDurationMs;
             _lastPlayEndMs = _nowMs + durationMs;
@@ -73,7 +72,7 @@
         public void Speak(DialoguePool pool)
         {
             DialogueChain? chain = PickAndCommit(pool);
-            Console.WriteLine($"dialogue speaking chain: {chain?.ToString() ?? StringHelpers.NULL_STRING}.");
+            Logging.Log($"dialogue speaking chain: {chain?.ToString() ?? StringHelpers.NULL_STRING}.");
 
             if (chain is null) return;
 

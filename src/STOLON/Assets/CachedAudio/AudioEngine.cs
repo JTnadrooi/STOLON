@@ -69,19 +69,18 @@ namespace STOLON
         }
         public const int FadeTimeMilliseconds = 2000;
 
-        private readonly IRichLogger _logger;
+
         private readonly Configuration _config;
         private readonly TaskHeap _tasks;
         private readonly ICachedAudioResourceCollection _audio;
 
-        public AudioEngine(IRichLogger logger, Configuration config, TaskHeap tasks, ICachedAudioResourceCollection audio)
+        public AudioEngine(Configuration config, TaskHeap tasks, ICachedAudioResourceCollection audio)
         {
-            _logger = logger;
             _config = config;
             _tasks = tasks;
             _audio = audio;
 
-            _logger.Log(">initiating AudioEngine");
+            Logging.Log(">initiating AudioEngine");
             _outputDevice = new DirectSoundOut(40);
             WaveFormat waveFormat = WaveFormat.CreateIeeeFloatWaveFormat(44100, 2);
 
@@ -107,14 +106,13 @@ namespace STOLON
 
             _outputDevice.Init(_masterVolumeSampleProvider);
             _outputDevice.Play();
-            _logger.Log(">getting config values");
+            Logging.Log(">getting config values");
             FxVolume = _config.GetFloat("audio.vol.fx");
             OstVolume = _config.GetFloat("audio.vol.ost");
             MasterVolume = _config.GetFloat("audio.vol.master");
-            _logger.Log($"found as: Fx={FxVolume}, OST={OstVolume}, Master={MasterVolume}");
+            Logging.Log($"<found as: Fx={FxVolume}, OST={OstVolume}, Master={MasterVolume}");
 
-            _logger.Success();
-            _logger.Success();
+            Logging.Success();
         }
         ///// <summary>
         ///// Play an filename. <br/> <br/><i>Very slow.</i>
@@ -183,7 +181,7 @@ namespace STOLON
         /// <param name="id">The ost id from the <see cref="Library"/>.</param>
         public void SetTrack(string id, bool fade = true)
         {
-            _logger.Log(">track changing to " + id);
+            Logging.Log(">track changing to " + id);
 
             string ostProviderId = "__ost_provider";
             string ostTaskId = "ost_change";
@@ -193,7 +191,7 @@ namespace STOLON
             _tasks.SafePush(ostTaskId, new DynamicTask(() => // fire and forget game logic ftw
             {
                 TryRemoveMixerInput(ostProviderId, AudioDomain.OST);
-                _logger.Log("\ttrack changed to " + id);
+                Logging.Log("\ttrack changed to " + id);
                 _fadeInOutSampleProviderSource = _audio[id].GetAsSampleProvider();
                 _fadeInOutSampleProvider = new FadeInOutSampleProvider(_fadeInOutSampleProviderSource);
 
@@ -204,7 +202,7 @@ namespace STOLON
         }
         public void SetPlayList(Playlist newPlaylist, bool fade = true)
         {
-            _logger.Log(">changing audio playlist.");
+            Logging.Log(">changing audio playlist.");
             _currentPlaylist = newPlaylist;
             _trackQueue = new Queue<string>(newPlaylist.Get());
 
@@ -243,11 +241,11 @@ namespace STOLON
                 {
                     nextTrack = _trackQueue.Dequeue();
                     SetTrack(nextTrack, false); // no fade nessesairy.
-                    _logger.Log("dequeued next track; " + nextTrack);
+                    Logging.Log("dequeued next track; " + nextTrack);
                 }
                 else if (_currentPlaylist != null && _currentPlaylist.Loop)
                 {
-                    _logger.Log(">refreshing loopable playlist queue");
+                    Logging.Log(">refreshing loopable playlist queue");
                     _trackQueue = new Queue<string>(_currentPlaylist.Get());
                     SetTrack(_trackQueue.Dequeue(), false); // no fade nessesairy.
                 }
@@ -256,7 +254,7 @@ namespace STOLON
 
         public void Dispose()
         {
-            _logger.Log("disposing audio engine..");
+            Logging.Log("disposing audio engine..");
             _outputDevice.Dispose();
         }
     }

@@ -10,7 +10,6 @@ namespace STOLON
     [Dependency(ServiceLifetime.Singleton)]
     public sealed class Kernel : IComponent
     {
-        private readonly IRichLogger _logger;
         private readonly ITexture2DCollection _textures;
         private readonly IInputManager _input;
 
@@ -30,9 +29,8 @@ namespace STOLON
         private const int NewWindowPosAttempts = 10;
         private const int NewWindowPosCheckDistance = 5;
 
-        public Kernel(IRichLogger logger, ITexture2DCollection textures, IInputManager input, CommandManager commandManager)
+        public Kernel(ITexture2DCollection textures, IInputManager input, CommandManager commandManager)
         {
-            _logger = logger;
             _textures = textures;
             _input = input;
 

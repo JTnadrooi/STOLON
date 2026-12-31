@@ -18,11 +18,6 @@ namespace STOLON
 
             Stopwatch stopwatch = Stopwatch.StartNew();
 
-            builder.RegisterType<RichLogger>()
-                   .AsImplemented()
-                   .SingleInstance()
-                   .OnActivating(e => e.Instance.Silent = false);
-
             Type[] assemblyTypes = Assembly.GetExecutingAssembly().GetTypes();
 
             RegisteredTypeInfo[] registeredTypes = builder.RegisterMarkedAssemblyTypes(Assembly.GetExecutingAssembly());

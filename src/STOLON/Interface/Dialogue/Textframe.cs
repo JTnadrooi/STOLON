@@ -25,7 +25,7 @@ namespace STOLON
             }
         }
 
-        private readonly IRichLogger _logger;
+
         private readonly IFont2DCollection _fonts;
         private readonly IInputManager _input;
 
@@ -77,9 +77,8 @@ namespace STOLON
         public const int PostEntryMs = MsPerCharacter * 10; // how long the dialogue stagnates after a single entry finished
         public const int PostDialogueMs = 1500; // how long the textframe will stay up before going down after ALL dialogue has finished
 
-        public Textframe(IRichLogger logger, IFont2DCollection fonts, IInputManager input)
+        public Textframe(IFont2DCollection fonts, IInputManager input)
         {
-            _logger = logger;
             _fonts = fonts;
 
             _font = _fonts.Medium;
@@ -95,7 +94,7 @@ namespace STOLON
         public void Queue(DialogueEntry dialogue)
         {
             _dialogueQueue.Enqueue(dialogue);
-            _logger.Log("dialogue queued with text: " + dialogue.Text);
+            Logging.Log("dialogue queued with text: " + dialogue.Text);
         }
 
         public void Interrupt(DialogueChain chain)
@@ -122,9 +121,9 @@ namespace STOLON
 
             if (_dialogueQueue.Count == 0) throw new Exception();
 
-            _logger.Log(">attempting dequeuing of dialogue with text: " + _dialogueQueue.Peek().Text);
+            Logging.Log($">attempting dequeuing of dialogue with text '{_dialogueQueue.Peek().Text}'.");
             bool providerDiffers = _currentDialogue is not null && _currentDialogue.Name != _dialogueQueue.Peek().Name;
-            if (providerDiffers) _logger.Log("dialogue has new provider of name: " + _dialogueQueue.Peek().Name);
+            if (providerDiffers) Logging.Log($"dialogue has new provider of name '{_dialogueQueue.Peek().Name}'.");
 
             _currentDialogue = _dialogueQueue.Dequeue();
             _currentDialogueDrawArgs = DialogueDrawArgs.FromInfo(_currentDialogue);
@@ -142,7 +141,7 @@ namespace STOLON
                 _providerTextSizeTweener.Start();
             }
 
-            _logger.Success();
+            Logging.Success();
         }
 
         public void Update(int elapsedMilliseconds)
