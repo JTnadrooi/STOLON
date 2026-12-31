@@ -1,4 +1,4 @@
-﻿namespace STOLON
+namespace STOLON
 {
     public class BoardWindow : Window
     {
@@ -465,12 +465,11 @@
 
             _winnerIndex = winnerIndex;
 
-            // do winning dialogue (only if opponent isn't controlled by user)
             Entity? _comEntity = GetComputerControlledEntity();
-            if (_comEntity is not null && _comEntity == winner)
+            if (_comEntity is not null)
             {
-                Logging.Log(">winner controlled by computer, requesting ending dialogue from winner.");
-                DialoguePool? dialoguePool = winner.Definition.GetDialoguePoolOnTerminalState(new GetDialoguePoolOnTerminalStateContext(winner, _board.State, winner));
+                Logging.Log(">found entity controlled by computer, requesting ending dialogue.");
+                DialoguePool? dialoguePool = _comEntity.Definition.GetDialoguePoolOnTerminalState(new GetDialoguePoolOnTerminalStateContext(_comEntity, _board.State, winner));
                 if (dialoguePool is not null)
                 {
                     Logging.Log("<found, speaking.");
@@ -479,7 +478,7 @@
             }
             else
             {
-                Logging.Log("winner not controlled by computer, no dialogue will be requested.");
+                Logging.Log("did not find entity controlled by computer, no dialogue will be requested.");
             }
 
         }
