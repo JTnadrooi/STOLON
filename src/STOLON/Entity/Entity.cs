@@ -9,7 +9,7 @@ namespace STOLON
     /// </summary>
     public abstract class Entity
     {
-        public int LastGravityMoveTurn = -1;
+        public int LastGravityMoveTurn = -1; // used to track if entity did grav move this turn, (limited to 1)
 
         public EntityDefinition Definition { get; }
 

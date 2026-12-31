@@ -15,18 +15,6 @@ namespace STOLON
             _moveHandlerRegistry = moveHandlerRegistry;
         }
 
-        //protected override int Evaluate(EvaluatedMoveData move, BoardState postApplyState)
-        //{
-        //    return base.Evaluate(move, postApplyState);
-        //}
-
-        //protected override int Evaluate(BoardState state)
-        //{
-        //    //return 10;
-        //    //return state.CurrentEntity.MEMBytesFree;
-        //    return state.CurrentEntity == state.Player2 ? state.CurrentEntity.MEMBytesFree : -state.CurrentEntity.MEMBytesFree;
-        //}
-
         protected override int DeepEvaluate(EvaluatedMoveData evaluatedMoveData)
         {
             int score = evaluatedMoveData.Score;
@@ -40,7 +28,7 @@ namespace STOLON
 
             score += childState.CurrentEntity.MEMBytesFree / 10000;
 
-            if (goingToLose)
+            if (goingToLose) // bandage fix to the com doing weird
             {
                 score += -1200;
             }

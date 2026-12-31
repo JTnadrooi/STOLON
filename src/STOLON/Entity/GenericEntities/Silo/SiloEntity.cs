@@ -3,12 +3,10 @@
     public class SiloEntity : Entity
     {
         public int LastAbilityUse = -1;
-        private readonly ITexture2DCollection _textures;
         private readonly MoveHandlerRegistry _moveHandlerRegistry;
 
-        public SiloEntity(EntityDefinition definition, ITexture2DCollection textures, MoveHandlerRegistry moveHandlerRegistry, MoveProvider? moveProvider) : base(definition, moveProvider)
+        public SiloEntity(EntityDefinition definition, MoveHandlerRegistry moveHandlerRegistry, MoveProvider? moveProvider) : base(definition, moveProvider)
         {
-            _textures = textures;
             _moveHandlerRegistry = moveHandlerRegistry;
 
             MEMBytesCapacity = 128_000; // 128kB
@@ -51,13 +49,13 @@
         {
             return [
                 Stat.CreateReady("Abilty", MEMBytesFree > ColumnDisableMoveHandler.MEMBytesRequired),
-                new Stat("Winnable turn",  IsWinOnCurrentTurnAllowed(state)),
+                //new Stat("Winnable turn",  IsWinOnCurrentTurnAllowed(state)),
             ];
         }
 
         public override Entity NodeCopy()
         {
-            SiloEntity copy = new SiloEntity(Definition, _textures, _moveHandlerRegistry, MoveProvider);
+            SiloEntity copy = new SiloEntity(Definition, _moveHandlerRegistry, MoveProvider);
             copy.LastAbilityUse = LastAbilityUse;
             copy.LastGravityMoveTurn = LastGravityMoveTurn;
             copy.MEMBytesUsed = MEMBytesUsed;

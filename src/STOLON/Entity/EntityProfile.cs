@@ -21,29 +21,29 @@
         private Point _menuOffset;
 
         public EntityProfile(string entityName, ITexture2DCollection textures, Point? focus = null, Point? menuOffset = null) : this(
-            textures.TryGetValue($"Entities\\{entityName}\\{entityName}-512", out Texture2D? val512) ? val512 : throw new Exception(),
+            textures.TryGetValue($"Entities\\{entityName}\\{entityName}-512", out Texture2D? val512) ? val512 : null,
             textures.TryGetValue($"Entities\\{entityName}\\{entityName}-256", out Texture2D? val256) ? val256 : null,
             textures.TryGetValue($"Entities\\{entityName}\\{entityName}-128", out Texture2D? val128) ? val128 : null,
             focus)
         { }
 
-        public EntityProfile(Texture2D t512, Texture2D? t256 = null, Texture2D? t128 = null, Point? focus = null, Point? menuOffset = null)
+        public EntityProfile(Texture2D? t512, Texture2D? t256 = null, Texture2D? t128 = null, Point? focus = null, Point? menuOffset = null)
         {
             mipmaps = new Dictionary<int, Texture2D>();
-            mipmaps[512] = t512;
+            if (t512 != null) mipmaps[512] = t512;
             if (t256 != null) mipmaps[256] = t256;
             if (t128 != null) mipmaps[128] = t128;
-            _focus = focus ?? Centering.GetCenter(t512).ToPoint();
+            _focus = t512 is null ? default : (focus ?? Centering.GetCenter(t512).ToPoint());
             _menuOffset = menuOffset ?? Point.Zero;
         }
 
-        public static EntityProfile GetDebug(Texture2D? t512, Texture2D? t256 = null, Texture2D? t128 = null, ITexture2DCollection? textures = null, Point? focus = null, Point? menuOffset = null)
-            => new EntityProfile(t512 ?? textures[$"Debug\\temp-512"] ?? throw new InvalidOperationException(), t256, t128, focus, menuOffset);
-        public static EntityProfile GetDebug(string entityName, ITexture2DCollection textures, Point? focus = null, Point? menuOffset = null)
-            => new EntityProfile(
-                textures.TryGetValue($"Entities\\{entityName}\\{entityName}-512", out Texture2D? val512) ? val512 : textures[$"Debug\\temp-512"],
-                textures.TryGetValue($"Entities\\{entityName}\\{entityName}-256", out Texture2D? val256) ? val256 : null,
-                textures.TryGetValue($"Entities\\{entityName}\\{entityName}-128", out Texture2D? val128) ? val128 : null,
-            focus);
+        //public static EntityProfile GetDebug(Texture2D? t512, Texture2D? t256 = null, Texture2D? t128 = null, ITexture2DCollection? textures = null, Point? focus = null, Point? menuOffset = null)
+        //    => new EntityProfile(t512 ?? textures[$"Debug\\temp-512"] ?? throw new InvalidOperationException(), t256, t128, focus, menuOffset);
+        //public static EntityProfile GetDebug(string entityName, ITexture2DCollection textures, Point? focus = null, Point? menuOffset = null)
+        //    => new EntityProfile(
+        //        textures.TryGetValue($"Entities\\{entityName}\\{entityName}-512", out Texture2D? val512) ? val512 : textures[$"Debug\\temp-512"],
+        //        textures.TryGetValue($"Entities\\{entityName}\\{entityName}-256", out Texture2D? val256) ? val256 : null,
+        //        textures.TryGetValue($"Entities\\{entityName}\\{entityName}-128", out Texture2D? val128) ? val128 : null,
+        //    focus);
     }
 }

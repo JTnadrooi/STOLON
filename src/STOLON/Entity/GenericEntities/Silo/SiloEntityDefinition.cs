@@ -17,14 +17,20 @@ namespace STOLON
         private readonly DialoguePool _tiePool;
         private readonly DialoguePool _losePool;
 
-        public SiloEntityDefinition(ITexture2DCollection textures, MoveHandlerRegistry moveHandlerRegistry) : base("silo", "Silo", "Sl", textures, "Silo desc", "Silo 28SHA")
+        public SiloEntityDefinition(ITexture2DCollection textures, MoveHandlerRegistry moveHandlerRegistry) : base(
+            "silo",
+            "Silo",
+            "Sl",
+            textures,
+            "Thetalon inhabitant. Can limit choices.",
+            "Silo 28SHA")
         {
             _textures = textures;
             _moveHandlerRegistry = moveHandlerRegistry;
 
             _columnDisablePool = new DialoguePool("silo.columnDisable")
                 .AddMonologue(Name, "Not there.", importance: 0.2f, weight: 1f)
-                .AddMonologue(Name, "Make different choises.", importance: 0.2f, weight: 1f)
+                .AddMonologue(Name, "Make different choices.", importance: 0.2f, weight: 1f)
                 .AddMonologue(Name, "Pick the other columns.", importance: 0.2f, weight: 1f)
                 .AddMonologue(Name, "You like the other colums more.", importance: 0.2f, weight: 0.5f)
                 .AddMonologue(Name, "Less you can do.", importance: 0.2f, weight: 0.2f);
@@ -42,7 +48,7 @@ namespace STOLON
                 .AddMonologue(Name, "Eh...?", importance: 0.2f, weight: 1f)
                 .AddMonologue(Name, "My eye hurts.", importance: 0.2f, weight: 0.2f)
                 .AddMonologue(Name, "...", importance: 0.2f, weight: 0.2f)
-                .AddMonologue(Name, "I should practise a bit. Probably.", importance: 0.2f, weight: 0.2f)
+                .AddMonologue(Name, "I should practice a bit. Probably.", importance: 0.2f, weight: 0.2f)
                 .AddMonologue(Name, ["Locked up for 200 years.", "For this."], importance: 0.2f, weight: 0.1f)
                 .AddMonologue(Name, ["You should be locked up for 200 years.", "Because I feel like it."], importance: 0.2f, weight: 0.1f)
                 .AddMonologue(Name, ["If this was a battle to the death this would've ended differently.", "Very much so."], importance: 0.2f, weight: 0.1f);
@@ -93,7 +99,7 @@ namespace STOLON
 
         public override Entity CreateDefaultEntity(MoveProvider? moveProvider)
         {
-            return new SiloEntity(this, _textures, _moveHandlerRegistry, moveProvider);
+            return new SiloEntity(this, _moveHandlerRegistry, moveProvider);
         }
 
         public override MoveProvider GetDefaultMoveProvider(MoveProviderRegistry moveProviderRegistry)
@@ -109,11 +115,6 @@ namespace STOLON
 
             if (context.Picked.HandlerTypeCode == _moveHandlerRegistry.Get<ColumnDisableMoveHandler>().TypeCode)
                 return _columnDisablePool;
-
-            if (Random.Shared.NextBool(0.4))
-            {
-                return null;
-            }
 
             //if (picked.ChildState.IsTerminal(out int winner))
             //{
