@@ -118,14 +118,14 @@ namespace STOLON
 
             ThrowIfNotUserControlled(flag);
 
-            if (force || flag.BoardWindow.Board.State.CurrentEntity.MEMBytesUsed > 0)
+            if (force || performer.LastGravityMoveTurn == flag.BoardWindow.Board.State.CurrentTurnIndex)
             {
                 flag.BoardWindow.Board.State.EndTurn();
                 _shell.WriteLine($"Ended turn {turnIndex} with {(performer.MEMBytesFree / 1000f).ToString("0.0#")} kB remaining.");
             }
             else
             {
-                throw new CommandException($"Could not end turn as no memory was used. Use the '--force' flag to bypass this check.");
+                throw new CommandException($"Could not end turn as no gravity affected move has been played. Use the '--force' flag to bypass this check.");
             }
         }
 
