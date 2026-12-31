@@ -15,7 +15,7 @@ namespace STOLON
         Disabled0 = 1 << 5,
         Disabled1 = 1 << 6,
 
-        Unusable = 1 << 10,
+        Unusable = 1 << 8,
 
         Disabled = Disabled0 | Disabled1,
     }

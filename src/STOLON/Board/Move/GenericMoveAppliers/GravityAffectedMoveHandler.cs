@@ -19,11 +19,18 @@ namespace STOLON
             TileAttributes attributes = TileAttribute.GetOccupiedTileAttributeFor(state.GetPlayerIndex(performer));
             attributes |= TileAttributes.Solid;
 
+            //if (performer is SiloEntity silo)
+            //{
+            //    //Console.WriteLine(silo.LastAbilityUse + " " + state.CurrentTurnIndex);
+            //    if (state.CurrentCycleIndex > 0 && (silo.LastAbilityUse == state.CurrentTurnIndex - 2))
+            //    {
+            //        attributes |= TileAttributes.Unusable;
+            //    }
+            //}
+
             performer.LastGravityMoveTurn = state.CurrentTurnIndex;
 
             state.AddAttributes(finalPos, attributes);
-            // todo; if entity cannot place thingies that can't be part of a searchtarget (have unused attr), then add unused attr
-            // like when silo cannot do that after using ability
 
             state.CurrentMoveIndex++;
             state.OccupiedTileCount++;

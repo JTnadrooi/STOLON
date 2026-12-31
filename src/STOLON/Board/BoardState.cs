@@ -43,12 +43,14 @@ namespace STOLON
 
         public int PlayerCount => 2;
 
-        public BoardState(Tile[,] tiles, Entity player1, Entity player2, int currentPlayerIndex = 0, int currentMoveIndex = 0, int currentTurnIndex = 0)
+        public BoardState(Tile[,] tiles, Entity player1, Entity player2, int currentPlayerIndex = 0, int currentMoveIndex = 0, int currentTurnIndex = 0, int occupiedTileCount = 0)
         {
             _tiles = tiles;
             _player1 = player1;
             _player2 = player2;
             _dimensions = new Point(tiles.GetLength(0), tiles.GetLength(1));
+
+            OccupiedTileCount = occupiedTileCount;
 
             CurrentPlayerIndex = currentPlayerIndex;
             CurrentMoveIndex = currentMoveIndex;
@@ -89,7 +91,7 @@ namespace STOLON
                 for (int y = 0; y < _dimensions.Y; y++)
                     resultTiles[x, y] = _tiles[x, y].DeepCopy();
 
-            return new BoardState(resultTiles, _player1.NodeCopy(), _player2.NodeCopy(), CurrentPlayerIndex, CurrentMoveIndex, CurrentTurnIndex);
+            return new BoardState(resultTiles, _player1.NodeCopy(), _player2.NodeCopy(), CurrentPlayerIndex, CurrentMoveIndex, CurrentTurnIndex, OccupiedTileCount);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -123,16 +125,18 @@ namespace STOLON
                 {
                     int occupiedPlayerId = _tiles[x, y].GetOccupiedByPlayerIndex();
 
-                    if (occupiedPlayerId == -1) return false;
-                    if (playerId != -1 && playerId != occupiedPlayerId) return false;
+                    if (occupiedPlayerId == -1) continue;
+                    if (playerId != -1 && playerId != occupiedPlayerId) continue;
 
                     int score = 0;
 
                     for (int i = 0; i < target.Nodes.Length; i++)
                     {
-                        if (TryGetTileAt(new Point(target.Nodes[i].X + x, target.Nodes[i].Y + y), out Tile? tile))
+                        if (TryGetTileAt(new Point(target.Nodes[i].X + x, target.Nodes[i].Y + y), out Tile? tile) &&
+                            tile.Value.GetOccupiedByPlayerIndex() == occupiedPlayerId &&
+                            !tile.Value.HasAttribute(TileAttributes.Unusable))
                         {
-                            if (tile.Value.GetOccupiedByPlayerIndex() == occupiedPlayerId) score++;
+                            score++;
                         }
                     }
 
@@ -159,6 +163,7 @@ namespace STOLON
             int occupiedPlayerId = _tiles[originX, originY].GetOccupiedByPlayerIndex();
 
             if (occupiedPlayerId == -1) return false;
+            if (_tiles[originX, originY].HasAttribute(TileAttributes.Unusable)) return false;
             if (playerIndex != -1 && playerIndex != occupiedPlayerId) return false;
 
             for (int k = 0; k < target.Nodes.Length; k++)
@@ -179,7 +184,9 @@ namespace STOLON
                         ok = false;
                         break;
                     }
-                    if (_tiles[x, y].GetOccupiedByPlayerIndex() != occupiedPlayerId)
+                    Tile nodeTile = _tiles[x, y];
+                    if (nodeTile.GetOccupiedByPlayerIndex() != occupiedPlayerId ||
+                        nodeTile.HasAttribute(TileAttributes.Unusable))
                     {
                         ok = false;
                         break;
@@ -275,6 +282,7 @@ namespace STOLON
 
             if (occupiedPlayerId == -1) return Array.Empty<Point>();
             if (playerIndex != -1 && playerIndex != occupiedPlayerId) return Array.Empty<Point>();
+            if (_tiles[origin.X, origin.Y].HasAttribute(TileAttributes.Unusable)) return Array.Empty<Point>();
 
             HashSet<Point> result = new HashSet<Point>();
 
@@ -299,7 +307,8 @@ namespace STOLON
                             break;
                         }
 
-                        if (_tiles[x, y].GetOccupiedByPlayerIndex() != occupiedPlayerId)
+                        Tile nodeTile = _tiles[x, y];
+                        if (nodeTile.GetOccupiedByPlayerIndex() != occupiedPlayerId || nodeTile.HasAttribute(TileAttributes.Unusable))
                         {
                             ok = false;
                             break;
