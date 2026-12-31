@@ -32,7 +32,6 @@ namespace STOLON
         private readonly IContainer _container;
         private readonly Configuration _configuration;
 
-        private readonly bool _skipSceneAnimation;
         private readonly IReadOnlyList<string>? _skipParameters;
 
         private Scene? _currentScene;
@@ -47,7 +46,6 @@ namespace STOLON
             _configuration = configuration;
 
             _skipTarget = _configuration.GetString("debug.skip.target");
-            _skipSceneAnimation = _configuration.GetBool("debug.skip.skip_gamestage_animation");
             _skipParameters = _configuration.Get<string[]>("debug.skip.parameters");
         }
 
@@ -75,11 +73,6 @@ namespace STOLON
             return (scene = _currentScene) is not null;
         }
 
-        public bool ShouldSkipAnimation(Scene scene)
-        {
-            return IsSkipTarget(scene) && _skipSceneAnimation;
-        }
-
         public bool IsSkipTarget(Scene scene)
         {
             return _skipTarget == scene.Id;
@@ -91,8 +84,6 @@ namespace STOLON
         }
 
         public bool IsCurrentSceneSkipTarget() => _currentScene is not null && IsSkipTarget(_currentScene);
-
-        public bool ShouldSkipCurrentAnimation() => _currentScene is not null && ShouldSkipAnimation(_currentScene);
 
         public IReadOnlyList<string>? GetCurrentSkipParameters() =>
             _currentScene is not null ? GetSkipParameters(_currentScene) : null;

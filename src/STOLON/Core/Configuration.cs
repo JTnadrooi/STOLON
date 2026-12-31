@@ -30,8 +30,7 @@ namespace STOLON
                 {"debug.log.enable", true},
                 {"debug.log.style", "default"},
                 {"debug.skip.enable", true},
-                {"debug.skip.target", "main_menu"},
-                {"debug.skip.skip_gamestage_animation", true},
+                {"debug.skip.target", "intro"},
                 {"debug.skip.parameters", Array.Empty<string>()},
 
                 {"graphics.theme", "default"},

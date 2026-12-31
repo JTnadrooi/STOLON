@@ -33,7 +33,8 @@
         public void Initialize()
         {
             Logging.Log(">[s]initialising environment");
-            _sceneManager.ChangeScene<ShellScene>();
+            _sceneManager.ChangeScene<IntroScene>();
+            //_sceneManager.ChangeScene<ShellScene>();
 
             //StolonGame.Instance.AudioEngine.SetPlayList(new Playlist(
             //    "debug1",

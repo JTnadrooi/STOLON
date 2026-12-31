@@ -19,14 +19,13 @@ style = "default" # wip
 
 [debug.skip]
 enable = true
-target = "shell"                # allowed values: shell | main_menu
-skip_gamestage_animation = true
+target = "intro"                # allowed values: shell | intro
 parameters = ["silo"]           # wip
 
 [graphics]
 theme = "default"                   # wip
 entities_show_on_menu = false       # not fully implemented / wip
-splashtexts_show = true
+splashtexts_show = true			    # wip
 fullscreen = false                  # wip
 res_w = 1                           # wip
 res_h = 1                           # wip

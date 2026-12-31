@@ -14,8 +14,6 @@ namespace STOLON
         bool IsCurrent<TScene>() where TScene : Scene;
         bool IsCurrentSceneSkipTarget();
         bool IsSkipTarget(Scene scene);
-        bool ShouldSkipAnimation(Scene scene);
-        bool ShouldSkipCurrentAnimation();
         void Update(int elapsedMilliseconds);
     }
 }

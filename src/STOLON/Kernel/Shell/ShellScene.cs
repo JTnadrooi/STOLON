@@ -9,7 +9,7 @@
 
         private const int DivLength = 96;
 
-        public ShellScene(ITexture2DCollection textures, Shell shell, IInputManager input) : base("shell")
+        public ShellScene(ITexture2DCollection textures, DialogueManager dialogueManager, Shell shell, IInputManager input) : base("shell")
         {
             _textures = textures;
             _shell = shell;
@@ -20,17 +20,20 @@
             _shell.Initialize();
             _shell.HasInputLine = true;
 
+            dialogueManager.Textframe.Hide = false;
+
             _shell.WriteRegion(new LogoShellRegion(_shell, _textures));
             _shell.WriteLine(new string('=', DivLength));
             _shell.WriteLine(STOLON.GetSplashText());
             _shell.WriteLine(new string('=', DivLength));
+            _shell.WriteLine("Type 'h' + ENTER for help.");
 
             //RandRand(1000, 1000, Random.Shared);
             //throw new Exception();
 
             //_shell.Command("sadr a16 silo silo --gm pvp");
-            _shell.Command("sadr a16 silo silo");
-            _shell.Command("stadr");
+            //_shell.Command("sadr a16 goldsilk silo");
+            //_shell.Command("stadr");
 
             //_shell.WriteWindow(new BoardWindow(STOLON.Services.Resolve<WindowDependencies>(),
             //    STOLON.Services.Resolve<IRichLogger>(),
@@ -76,13 +79,11 @@
                 BoardState state = new A16Address().GetInitialState(
                     new SiloEntity(
                         STOLON.Services.Resolve<SiloEntityDefinition>(),
-                        STOLON.Services.Resolve<Texture2DCollection>(),
                         STOLON.Services.Resolve<MoveHandlerRegistry>(),
                         new UserMoveProvider(STOLON.Services.Resolve<IInputManager>(), STOLON.Services.Resolve<Kernel>(), STOLON.Services.Resolve<MoveHandlerRegistry>())
                     ),
                     new SiloEntity(
                         STOLON.Services.Resolve<SiloEntityDefinition>(),
-                        STOLON.Services.Resolve<Texture2DCollection>(),
                         STOLON.Services.Resolve<MoveHandlerRegistry>(),
                         new NegamaxMoveProvider(STOLON.Services.Resolve<MoveHandlerRegistry>())
                     ));
