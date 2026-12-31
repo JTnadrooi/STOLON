@@ -1,4 +1,4 @@
-namespace STOLON
+﻿namespace STOLON
 {
     public class BoardWindow : Window
     {
@@ -480,7 +480,6 @@ namespace STOLON
             {
                 Logging.Log("did not find entity controlled by computer, no dialogue will be requested.");
             }
-
         }
 
         protected override void DrawContents(DrawingContext drawingContext)
