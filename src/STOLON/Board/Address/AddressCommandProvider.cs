@@ -174,6 +174,9 @@ namespace STOLON
             if (flag.Player1 is null || flag.Player2 is null)
                 throw new CommandException("Cannot initialize address without both players set.");
 
+            if (flag.Player1.GetType() == typeof(SiloEntity))
+                throw new CommandException("User-controlled Silo is not supported.");
+
             _shell.WriteWindow(new BoardWindow(_windowDeps, _shell, _commandManager, _moveHandlerRegistry, _dialogueManager, flag.Address, flag.Player1, flag.Player2));
 
             _shell.WriteLine($"Initialized address '{flag.Address}' with {flag.Player1.Definition.Id ?? "NO_SELECT"} (player1) and {flag.Player2.Definition.Id ?? "NO_SELECT"} (player2).");
