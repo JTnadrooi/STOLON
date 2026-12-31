@@ -43,6 +43,7 @@ namespace STOLON
             {
                 EntityDefinition entityDefinition = _entityDefinitions.First(e => e.Id == id);
                 _shell.WriteEntityDefinition(entityDefinition);
+                _shell.WriteLine("Desc: " + entityDefinition.Description);
 
                 DialoguePool? dialogue = entityDefinition.GetDialoguePoolOnSelect();
                 if (dialogue is not null)
