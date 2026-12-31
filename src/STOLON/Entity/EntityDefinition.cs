@@ -1,6 +1,6 @@
 ﻿namespace STOLON
 {
-    public record class GetDialoguePoolOnEvaluateContext(Entity Instance, IEnumerable<EvaluatedMoveData> EvaluatedMoves);
+    public record class GetDialoguePoolOnEvaluateContext(Entity Instance, IEnumerable<EvaluatedMoveData> EvaluatedMoves, MoveData Picked);
     public record class GetDialoguePoolOnTerminalStateContext(Entity Instance, BoardState State, Entity? Winner);
 
     [Dependency(ServiceLifetime.Singleton)]

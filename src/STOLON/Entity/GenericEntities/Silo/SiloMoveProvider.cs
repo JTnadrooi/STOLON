@@ -56,13 +56,32 @@ namespace STOLON
             {
                 Point targetPos = gravityAffectedMoveHandler.GetPath(move, parentState)[^1];
 
-                //Console.WriteLine(targetPos);
-                //Console.WriteLine(childState.TryGetTileUnder(targetPos, out Tile? t) + " " + t);
-
-                // kinda oppressive playstyle
                 if (childState.TryGetTileUnder(targetPos, out Tile? tileUnderTargetPos) && tileUnderTargetPos.Value.GetOccupiedByPlayerIndex() == childState.OtherPlayerIndex)
                 {
-                    score += 10;
+                    score += 12;
+                }
+
+                int siloPlayerIndex = parentState.CurrentPlayerIndex;
+                ReadOnlySpan<Point> neighborOffsets =
+                [
+                    new Point(-1, 0),
+                    new Point( 1, 0),
+                    new Point( 0,-1),
+                    new Point( 0, 1),
+
+                    new Point(-1,-1),
+                    new Point(1,-1),
+                    new Point(-1,1),
+                    new Point(1,1),
+                ];
+
+                foreach (Point offset in neighborOffsets)
+                {
+                    Point neighbor = new Point(targetPos.X + offset.X, targetPos.Y + offset.Y);
+                    if (childState.TryGetTileAt(neighbor, out Tile? neighborTile) && neighborTile.Value.GetOccupiedByPlayerIndex() == siloPlayerIndex)
+                    {
+                        score += 3;
+                    }
                 }
             }
 

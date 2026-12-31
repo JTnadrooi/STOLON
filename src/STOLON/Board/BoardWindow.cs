@@ -340,7 +340,9 @@
                     Logging.Log($"<entity controlled by {currentEntity.MoveProvider} picked move: {result.PickedMove}");
 
                     Point? possibleWinOrigin = Board.State.Apply(_moveHandlerRegistry, result.PickedMove, currentEntity);
-                    DialoguePool? dialoguePool = result.EvaluatedMoveDatas is null ? null : currentEntity.Definition.GetDialoguePoolOnEvaluate(new GetDialoguePoolOnEvaluateContext(currentEntity, result.EvaluatedMoveDatas));
+                    DialoguePool? dialoguePool = result.EvaluatedMoveDatas is null
+                        ? null
+                        : currentEntity.Definition.GetDialoguePoolOnEvaluate(new GetDialoguePoolOnEvaluateContext(currentEntity, result.EvaluatedMoveDatas, result.PickedMove));
                     Array.Clear(_moveBuffer);
 
                     if (dialoguePool is not null)

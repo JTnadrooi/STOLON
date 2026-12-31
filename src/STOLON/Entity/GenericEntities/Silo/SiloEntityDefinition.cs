@@ -107,9 +107,7 @@ namespace STOLON
 
             if (moves.Length == 1 && moves[0].Move == MoveData.EndTurn) return null;
 
-            EvaluatedMoveData picked = EvaluatedMoveData.PickHighestMoveWithScore(moves);
-
-            if (picked.Move.HandlerTypeCode == _moveHandlerRegistry.Get<ColumnDisableMoveHandler>().TypeCode)
+            if (context.Picked.HandlerTypeCode == _moveHandlerRegistry.Get<ColumnDisableMoveHandler>().TypeCode)
                 return _columnDisablePool;
 
             if (Random.Shared.NextBool(0.4))

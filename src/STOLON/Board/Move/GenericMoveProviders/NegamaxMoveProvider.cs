@@ -40,8 +40,80 @@ namespace STOLON
             return $"{{Move: {Move.ToString(moveHandlerRegistry)}, Score: {Score}}}";
         }
 
-        public static EvaluatedMoveData PickHighestMoveWithScore(IEnumerable<EvaluatedMoveData> moves) => moves.MaxBy(m => m.Score)!;
-        public static (MoveData Move, int Score) PickHighestMoveWithScore(IEnumerable<(MoveData Move, int Score)> moves) => moves.MaxBy(m => m.Score);
+        public static EvaluatedMoveData PickHighestScoringMove(IEnumerable<EvaluatedMoveData> moves) => moves.MaxBy(m => m.Score)!;
+        public static EvaluatedMoveData PickHighestScoringMoveWithRandomness(
+            IEnumerable<EvaluatedMoveData> moves,
+            Random? random = null,
+            double candidateRangeFraction = 0.05,
+            double temperatureFactor = 0.2)
+        {
+            random ??= Random.Shared;
+
+            IList<EvaluatedMoveData> moveList = moves as IList<EvaluatedMoveData> ?? moves.ToList();
+            if (moveList.Count == 0) throw new InvalidOperationException("Cannot pick from an empty move set.");
+            if (moveList.Count == 1) return moveList[0];
+
+            // find best and worst.
+            int bestScore = int.MinValue;
+            int worstScore = int.MaxValue;
+            foreach (EvaluatedMoveData move in moveList)
+            {
+                if (move.Score > bestScore) bestScore = move.Score;
+                if (move.Score < worstScore) worstScore = move.Score;
+            }
+
+            int range = bestScore - worstScore;
+
+            // define candidates as moves within this gap of the best score
+            double maxGap = range > 0 ? Math.Max(1.0, range * candidateRangeFraction) : 0.0;
+
+            // group by score
+            Dictionary<int, List<EvaluatedMoveData>> groups = new Dictionary<int, List<EvaluatedMoveData>>();
+
+            foreach (EvaluatedMoveData move in moveList)
+            {
+                if (bestScore - move.Score <= maxGap)
+                {
+                    if (!groups.TryGetValue(move.Score, out List<EvaluatedMoveData>? group))
+                        groups[move.Score] = group = new List<EvaluatedMoveData>();
+
+                    group.Add(move);
+                }
+            }
+
+            // weight each score group
+            double temperature = Math.Max(1.0, maxGap * temperatureFactor);
+
+            List<KeyValuePair<int, List<EvaluatedMoveData>>> groupList = groups.ToList();
+            double[] weights = new double[groupList.Count];
+            double totalWeight = 0;
+
+            for (int i = 0; i < groupList.Count; i++)
+            {
+                double gap = groupList[i].Key - bestScore;
+                weights[i] = Math.Exp(gap / temperature);
+                totalWeight += weights[i];
+            }
+
+            // sample a score group
+            double roll = random.NextDouble() * totalWeight;
+            double accumulatedWeight = 0;
+            List<EvaluatedMoveData> chosen = groupList[^1].Value;
+
+            for (int i = 0; i < groupList.Count; i++)
+            {
+                accumulatedWeight += weights[i];
+
+                if (roll <= accumulatedWeight)
+                {
+                    chosen = groupList[i].Value;
+                    break;
+                }
+            }
+
+            return chosen[random.Next(chosen.Count)];
+        }
+        //public static (MoveData Move, int Score) PickHighestMoveWithScore(IEnumerable<(MoveData Move, int Score)> moves) => moves.MaxBy(m => m.Score);
 
         public static MoveSituation GetSituation(ReadOnlySpan<EvaluatedMoveData> moves)
         {
@@ -175,7 +247,7 @@ namespace STOLON
 
                 Logging.Log($"<finished.");
 
-                result = new MoveProviderGetMoveResult(EvaluatedMoveData.PickHighestMoveWithScore(evaluatedMoveScores).Move, evaluatedMoveScores);
+                result = new MoveProviderGetMoveResult(EvaluatedMoveData.PickHighestScoringMoveWithRandomness(evaluatedMoveScores).Move, evaluatedMoveScores);
 
                 _pendingComputeTaskStopwatch = null;
                 _pendingComputeTask = null;
